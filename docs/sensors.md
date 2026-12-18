@@ -20,7 +20,7 @@ python scripts/generate_sensor_docs.py
 | Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 16 | 256–292 |
 | Appliance | `read_appliance()`, `read_all_sensors()` | 26 | 384–502 |
 | Maintenance | `read_maintenance()`, `read_all_sensors()` | 7 | 512–533 |
-| Zones / circuits | `read_zone(1)` … `read_zone(12)` | 7 fields per zone, 12 zones | 640–6783 |
+| Zones / circuits | `read_zone(1)` … `read_zone(12)` | 13 fields per zone, 12 zones | 640–6783 |
 
 `read_all_sensors()` reads the 56 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
 
@@ -478,6 +478,12 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 | `zone{n}_zone_room_setpoint_1` | Room temperature setpoint 1 | 10 | 650 | `UINT16` | 1 | read/write | 0.1 | °C | Room temperature setpoint for user activity 1 |
 | `zone{n}_zone_dhw_comfort_setpoint` | DHW comfort setpoint | 25 | 665 | `UINT16` | 1 | read/write | 0.01 | °C | Domestic hot water comfort temperature |
 | `zone{n}_zone_dhw_reduced_setpoint` | DHW reduced setpoint | 26 | 666 | `UINT16` | 1 | read/write | 0.01 | °C | Reduced domestic hot water temperature |
+| `zone{n}_heating_demand` | Heating demand | 466 | 1106 | `ENUM8` | 1 | read | 1 | – | On/off heating demand for the zone |
+| `zone{n}_current_activity` | Current activity | 467 | 1107 | `ENUM8` | 1 | read | 1 | – | Current activity of the zone |
+| `zone{n}_current_heating_mode` | Current heating mode | 469 | 1109 | `ENUM8` | 1 | read | 1 | – | Current operating mode of the zone |
+| `zone{n}_pump_running` | Pump running | 470 | 1110 | `ENUM8` | 1 | read | 1 | – | Status of the pump of the zone |
+| `zone{n}_pump_run_hours` | Pump run hours | 475 | 1115 | `UINT32` | 2 | read | 1 | h | Number of pump operating hours of the zone |
+| `zone{n}_pump_starts` | Pump starts | 477 | 1117 | `UINT32` | 2 | read | 1 | – | Number of times the pump of the zone has started |
 
 **Enumeration values**
 
@@ -519,6 +525,37 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 | 0 | `time_program` | time program | Zeitprogramm |
 | 1 | `manual` | manual | Manuell |
 | 2 | `frost_protection` | frost protection | Frostschutz |
+
+`zone{n}_heating_demand`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `off` | Off | Aus |
+| 1 | `on` | On | Ein |
+
+`zone{n}_current_activity`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `off` | Off | Aus |
+| 1 | `eco` | Eco | Eco |
+| 2 | `comfort` | Comfort | Komfort |
+| 3 | `anti_legionella` | Anti legionella | Anti-Legionellen |
+
+`zone{n}_current_heating_mode`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `standby` | Standby | Standby |
+| 1 | `heating` | Heating | Heizung |
+| 2 | `cooling` | Cooling | Kühlen |
+
+`zone{n}_pump_running`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `not_running` | No | Nein |
+| 1 | `running` | Yes | Ja |
 
 
 ## Known limitations (as of 2026-12-18)

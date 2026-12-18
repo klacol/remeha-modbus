@@ -773,6 +773,66 @@ class TestZoneRoomSetpointScaling:
         assert dhw_comfort.gain == 0.01
 
 
+class TestZoneRuntimeRegisters:
+    """Tests for the newly mapped zone runtime values."""
+
+    def test_runtime_addresses_and_scaling(self):
+        zone1 = {r.name: r for r in get_zone_registers(1)}
+        zone2 = {r.name: r for r in get_zone_registers(2)}
+
+        assert zone1["zone1_heating_demand"].address == 1106
+        assert zone1["zone1_current_activity"].address == 1107
+        assert zone1["zone1_current_heating_mode"].address == 1109
+        assert zone1["zone1_pump_running"].address == 1110
+        assert zone1["zone1_pump_run_hours"].address == 1115
+        assert zone1["zone1_pump_starts"].address == 1117
+
+        assert zone2["zone2_pump_running"].address == 1622
+        assert zone2["zone2_pump_run_hours"].address == 1627
+        assert zone2["zone2_pump_starts"].address == 1629
+
+        hours = zone2["zone2_pump_run_hours"]
+        assert hours.register_count == 2
+        assert hours.gain == 1.0
+        assert hours.unit == "h"
+        assert zone2["zone2_pump_starts"].register_count == 2
+        assert zone2["zone2_pump_starts"].gain == 1.0
+        assert zone2["zone2_pump_starts"].unit == ""
+
+    def test_runtime_enum_meanings(self):
+        zone1 = {r.name: r for r in get_zone_registers(1)}
+        activity = zone1["zone1_current_activity"]
+        assert activity.enum_name_for(0) == "off"
+        assert activity.enum_name_for(1) == "eco"
+        assert activity.enum_name_for(2) == "comfort"
+        assert activity.enum_name_for(3) == "anti_legionella"
+        assert activity.enum_label_for(2, "de") == "Komfort"
+        assert activity.enum_label_for(3, "de") == "Anti-Legionellen"
+
+        mode = zone1["zone1_current_heating_mode"]
+        assert mode.enum_name_for(0) == "standby"
+        assert mode.enum_name_for(1) == "heating"
+        assert mode.enum_name_for(2) == "cooling"
+
+    def test_absent_zone1_pump_values_are_marked_inactive(self):
+        zone1 = {r.name: r for r in get_zone_registers(1)}
+        assert zone1["zone1_pump_running"].inactive_values == (0xFF,)
+        assert zone1["zone1_pump_run_hours"].inactive_values == (0xFFFFFFFF,)
+        assert zone1["zone1_pump_starts"].inactive_values == (0xFFFFFFFF,)
+
+    @pytest.mark.asyncio
+    async def test_zone1_absent_pump_reads_as_inactive(self, client):
+        reg = next(
+            r for r in get_zone_registers(1) if r.name == "zone1_pump_run_hours"
+        )
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0xFFFF, 0xFFFF]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) is INACTIVE
+
+
 class TestAppliancePowerScaling:
     """Regression tests for the relative appliance power scaling."""
 

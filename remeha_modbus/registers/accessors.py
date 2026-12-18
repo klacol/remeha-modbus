@@ -32,6 +32,8 @@ def get_board_registers(board_number: int) -> list[RegisterDefinition]:
             register_count=template.register_count,
             enum_values=template.enum_values,
             bit_definitions=template.bit_definitions,
+            inactive_values=template.inactive_values,
+            device_not_available_values=template.device_not_available_values,
         )
         registers.append(reg)
     return registers
@@ -63,6 +65,8 @@ def get_zone_registers(zone_number: int) -> list[RegisterDefinition]:
             register_count=template.register_count,
             enum_values=template.enum_values,
             bit_definitions=template.bit_definitions,
+            inactive_values=template.inactive_values,
+            device_not_available_values=template.device_not_available_values,
         )
         zone_regs.append(reg)
     return zone_regs
