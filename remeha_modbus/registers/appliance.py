@@ -260,7 +260,7 @@ APPLIANCE_REGISTERS = [
         label=_text("Ionisation current", "Ionisationsstrom"),
         description=_text("Measured flame (ionisation) current", "Flammenstrom"),
         data_type=DataType.UINT8, access=AccessMode.READ,
-        unit="µA",
+        gain=0.1, unit="µA",
     ),
     RegisterDefinition(
         address=419, name="appliance_burner_starts",

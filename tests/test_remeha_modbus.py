@@ -762,6 +762,29 @@ class TestAppliancePowerScaling:
         assert await client.read_register(reg) == 48
 
 
+class TestIonisationCurrentScaling:
+    """Regression tests for the ionisation current scaling."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("raw_value", "expected"),
+        [(0, 0.0), (61, 6.1), (250, 25.0)],
+    )
+    async def test_ionisation_current_uses_tenths_of_a_microamp(
+        self, client, raw_value, expected
+    ):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "ionisation_current")
+        assert reg.gain == 0.1
+        assert reg.unit == "µA"
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [raw_value]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == expected
+
+
 class TestRegisterSpecificInactiveValues:
     """Regression tests for additional register-specific inactive raw values."""
 
