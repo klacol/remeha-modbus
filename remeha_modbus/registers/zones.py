@@ -61,9 +61,10 @@ ZONE_REGISTERS_TEMPLATE = [
         description=_text("Mode of the zone", "Modus des Kreises"),
         data_type=DataType.ENUM8, access=AccessMode.READ_WRITE,
         enum_values={
-            0: _enum("time_program", "time program", "Zeitprogramm"),
-            1: _enum("manual", "manual", "Manuell"),
-            2: _enum("frost_protection", "frost protection", "Frostschutz"),
+            # Values from GTW-08 configuration manual 7854678 v01 (2023).
+            0: _enum("scheduling", "Scheduling", "Zeitprogramm"),
+            1: _enum("manual", "Manual", "Manuell"),
+            2: _enum("off", "Off", "Aus"),
         },
     ),
     RegisterDefinition(
@@ -114,6 +115,19 @@ ZONE_REGISTERS_TEMPLATE = [
             1: _enum("eco", "Eco", "Eco"),
             2: _enum("comfort", "Comfort", "Komfort"),
             3: _enum("anti_legionella", "Anti legionella", "Anti-Legionellen"),
+        },
+    ),
+    RegisterDefinition(
+        address=468, name="current_operating_mode",
+        label=_text("Current operating mode", "Aktueller Betriebsmodus"),
+        description=_text("Current operating mode of the zone", "Aktueller Betriebsmodus des Kreises"),
+        data_type=DataType.ENUM8, access=AccessMode.READ,
+        enum_values={
+            # Values from GTW-08 configuration manual 7854678 v01 (2023).
+            0: _enum("scheduling", "Scheduling", "Zeitprogramm"),
+            1: _enum("manual", "Manual", "Manuell"),
+            2: _enum("off", "Off", "Aus"),
+            3: _enum("temporary", "Temporary", "Temporär"),
         },
     ),
     RegisterDefinition(

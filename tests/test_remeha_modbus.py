@@ -776,6 +776,22 @@ class TestZoneRoomSetpointScaling:
 class TestZoneRuntimeRegisters:
     """Tests for the newly mapped zone runtime values."""
 
+    def test_zone_mode_matches_current_manual(self):
+        reg = next(r for r in get_zone_registers(1) if r.name == "zone1_zone_mode")
+        assert reg.address == 649
+        assert {v: e.name for v, e in reg.enum_values.items()} == {
+            0: "scheduling",
+            1: "manual",
+            2: "off",
+        }
+        assert reg.enum_label_for(0, "en") == "Scheduling"
+        assert reg.enum_label_for(0, "de") == "Zeitprogramm"
+        assert reg.enum_label_for(2, "en") == "Off"
+        assert reg.enum_label_for(2, "de") == "Aus"
+        # zone_function also has a time-program value; it is unrelated here.
+        function = next(r for r in get_zone_registers(1) if r.name == "zone1_zone_function")
+        assert function.enum_name_for(8) == "time_program"
+
     def test_runtime_addresses_and_scaling(self):
         zone1 = {r.name: r for r in get_zone_registers(1)}
         zone2 = {r.name: r for r in get_zone_registers(2)}
@@ -783,6 +799,7 @@ class TestZoneRuntimeRegisters:
         assert zone1["zone1_current_flow_setpoint"].address == 1101
         assert zone1["zone1_heating_demand"].address == 1106
         assert zone1["zone1_current_activity"].address == 1107
+        assert zone1["zone1_current_operating_mode"].address == 1108
         assert zone1["zone1_current_heating_mode"].address == 1109
         assert zone1["zone1_pump_running"].address == 1110
         assert zone1["zone1_pump_run_hours"].address == 1115
@@ -792,6 +809,7 @@ class TestZoneRuntimeRegisters:
         assert zone2["zone2_pump_run_hours"].address == 1627
         assert zone2["zone2_pump_starts"].address == 1629
         assert zone2["zone2_current_flow_setpoint"].address == 1613
+        assert zone2["zone2_current_operating_mode"].address == 1620
 
         flow_setpoint = zone1["zone1_current_flow_setpoint"]
         assert flow_setpoint.gain == 0.01
@@ -813,6 +831,14 @@ class TestZoneRuntimeRegisters:
         assert activity.enum_name_for(3) == "anti_legionella"
         assert activity.enum_label_for(2, "de") == "Komfort"
         assert activity.enum_label_for(3, "de") == "Anti-Legionellen"
+
+        operating_mode = zone1["zone1_current_operating_mode"]
+        assert operating_mode.enum_name_for(0) == "scheduling"
+        assert operating_mode.enum_name_for(1) == "manual"
+        assert operating_mode.enum_name_for(2) == "off"
+        assert operating_mode.enum_name_for(3) == "temporary"
+        assert operating_mode.enum_label_for(0, "de") == "Zeitprogramm"
+        assert operating_mode.enum_label_for(3, "de") == "Temporär"
 
         mode = zone1["zone1_current_heating_mode"]
         assert mode.enum_name_for(0) == "standby"
