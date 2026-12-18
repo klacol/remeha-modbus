@@ -10,7 +10,7 @@ Designed to be used standalone or as the backend for a Home Assistant custom int
 
 ## Features
 
-- Async Modbus TCP client based on `pymodbus`
+- Async Modbus TCP client based on [pymodbus](https://github.com/pymodbus-dev/pymodbus)
 - Full register definitions from the [GTW-08 parameter list](docs/Modbus%20GTW-08%20-%20Liste%20der%20Parameter%207740782-01%2026072019.pdf)
 - Automatic value scaling (gain) and signed integer handling
 - Invalid value detection (returns `None` for disconnected sensors)
@@ -18,6 +18,8 @@ Designed to be used standalone or as the backend for a Home Assistant custom int
 - Read/Write access for configurable parameters
 
 ## Supported Registers
+
+A complete overview of all sensors and registers, including data types, scaling, units, enum values and bitfields: [Sensors and registers overview](docs/sensors.md).
 
 | Chapter | Description | Addresses |
 |---------|-------------|-----------|
@@ -84,7 +86,7 @@ The gateway provides Modbus TCP access over Ethernet.
 
 ## Reference
 
+- [Sensors and registers overview](docs/sensors.md)
 - [Modbus Parameter Documentation (Markdown)](docs/Modbus%20GTW-08%20-%20Liste%20der%20Parameter%207740782-01%2026072019.md)
 - [Original PDF](docs/Modbus%20GTW-08%20-%20Liste%20der%20Parameter%207740782-01%2026072019.pdf)
 - [GTW-08 Installation Guide (Home Assistant Community)](https://community.home-assistant.io/t/configuring-modbus-integration-for-remeha-qinta-ace-gas-heating-device/336268)
-

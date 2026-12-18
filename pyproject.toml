@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "pymodbus>=3.6",
+    "pymodbus>=3.16.3,<4",
 ]
 
 [project.optional-dependencies]
