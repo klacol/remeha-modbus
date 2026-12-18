@@ -296,6 +296,7 @@ APPLIANCE_REGISTERS = [
         description=_text("Total energy consumption for cooling", "Gesamtenergieverbrauch für Kühlung"),
         data_type=DataType.UINT32, access=AccessMode.READ,
         register_count=2, unit="kWh",
+        inactive_values=(0xFFFFFFFF,),
     ),
     RegisterDefinition(
         address=500, name="ch_enabled",
@@ -327,5 +328,6 @@ APPLIANCE_REGISTERS = [
             1: _enum("active_cooling", "Active cooling on", "Aktive Kühlung"),
             2: _enum("free_cooling", "Free cooling on", "Freie Kühlung"),
         },
+        inactive_values=(0xFF,),
     ),
 ]

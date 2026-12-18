@@ -51,6 +51,8 @@ These decoded raw values (compared before applying gain) mark a reading as inact
 | `heat_pump_flow_temperature` | Heat pump flow temperature | `-1` |
 | `heat_pump_return_temperature` | Heat pump return temperature | `-1` |
 | `flow_rate` | Flow rate | `65535` |
+| `cooling_energy_consumption` | Cooling energy consumption | `4294967295` |
+| `cooling_enabled` | Cooling enabled | `255` |
 
 
 ### Register-specific device-not-available values

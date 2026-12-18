@@ -249,7 +249,7 @@ class TestClientReadRegister:
         mock_response.registers = [255]
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "cooling_enabled")
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "force_summer_mode")
         assert await client.read_register(reg) is None
 
     @pytest.mark.asyncio
@@ -792,6 +792,36 @@ class TestRegisterSpecificInactiveValues:
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) is INACTIVE
+
+    @pytest.mark.asyncio
+    async def test_cooling_enabled_treats_0xff_as_inactive(self, client):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "cooling_enabled")
+        assert reg.inactive_values == (0xFF,)
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        mock_response.registers = [0xFF]
+        assert await client.read_register(reg) is INACTIVE
+        mock_response.registers = [0]
+        assert await client.read_register(reg) == "off"
+
+    @pytest.mark.asyncio
+    async def test_cooling_energy_consumption_treats_uint32_max_as_inactive(self, client):
+        reg = next(
+            r for r in APPLIANCE_REGISTERS if r.name == "cooling_energy_consumption"
+        )
+        assert reg.inactive_values == (0xFFFFFFFF,)
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        mock_response.registers = [0xFFFF, 0xFFFF]
+        assert await client.read_register(reg) is INACTIVE
+        mock_response.registers = [0, 0]
+        assert await client.read_register(reg) == 0
 
     @pytest.mark.asyncio
     async def test_minus_one_remains_valid_for_outside_temperature(self, client):
