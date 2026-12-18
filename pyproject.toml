@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,13 +8,23 @@ version = "0.2.1"
 description = "A Python library for accessing Remeha heating systems via Modbus TCP (GTW-08 gateway)"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [
     { name = "Klaus Aengenvoort" },
 ]
+keywords = ["remeha", "modbus", "gtw-08", "heating", "hvac", "home-assistant"]
 classifiers = [
-    "Programming Language :: Python :: 3",
+    "Intended Audience :: Developers",
     "Operating System :: OS Independent",
+    "Framework :: AsyncIO",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Home Automation",
 ]
 dependencies = [
     "pymodbus>=3.16.3,<4",
@@ -28,9 +38,13 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/klacol/remeha-modbus"
+Repository = "https://github.com/klacol/remeha-modbus"
+Issues = "https://github.com/klacol/remeha-modbus/issues"
+Documentation = "https://github.com/klacol/remeha-modbus#readme"
 
 [tool.setuptools.packages.find]
 include = ["remeha_modbus*"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 asyncio_mode = "auto"
