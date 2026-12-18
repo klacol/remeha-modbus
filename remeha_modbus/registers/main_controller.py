@@ -160,6 +160,6 @@ MAIN_CONTROLLER_REGISTERS = [
         label=_text("Burner hours since last service", "Brennstunden seit letzter Wartung"),
         description=_text("Burner hours since the last service", "Brennstunden seit letzter Wartung"),
         data_type=DataType.UINT16, access=AccessMode.READ,
-        unit="h",
+        gain=2.0, unit="h",
     ),
 ]

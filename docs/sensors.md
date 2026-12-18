@@ -132,7 +132,7 @@ Setpoints, actual values, status bitfields and counters of the main controller. 
 | `appliance_status_2` | Appliance status 2 | 280 | `UINT16` | 1 | read | 1 | – | Appliance status 2 |
 | `main_controller_burner_starts` | Burner starts (main controller) | 288 | `UINT32` | 2 | read | 1 | – | Burner start counter |
 | `main_controller_burner_hours` | Burner hours (main controller) | 290 | `UINT32` | 2 | read | 1 | h | Burner hours counter |
-| `main_controller_service_burning_hours` | Burner hours since last service | 292 | `UINT16` | 1 | read | 1 | h | Burner hours since the last service |
+| `main_controller_service_burning_hours` | Burner hours since last service | 292 | `UINT16` | 1 | read | 2 | h | Burner hours since the last service |
 
 **Enumeration values**
 
@@ -422,8 +422,8 @@ Maintenance status, service counters and the first error instance. Part of `read
 |---|---|---:|---|---:|---|---:|---|---|
 | `service_required` | Service required | 512 | `ENUM8` | 1 | read | 1 | – | Maintenance required |
 | `service_notification` | Service notification | 513 | `ENUM8` | 1 | read | 1 | – | Current or upcoming maintenance notification |
-| `maintenance_service_burning_hours` | Service burning hours | 514 | `UINT16` | 1 | read | 1 | h | Burner hours since the last service |
-| `service_operating_hours` | Service operating hours | 515 | `UINT16` | 1 | read | 1 | h | Operating hours since the last service |
+| `maintenance_service_burning_hours` | Service burning hours | 514 | `UINT16` | 1 | read | 2 | h | Burner hours since the last service |
+| `service_operating_hours` | Service operating hours | 515 | `UINT16` | 1 | read | 2 | h | Operating hours since the last service |
 | `appliance_on_error` | Appliance error present | 531 | `ENUM8` | 1 | read | 1 | – | Indicates whether an appliance error is present |
 | `current_error_1` | Current error 1 | 532 | `UINT16` | 1 | read | 1 | – | Error code of instance 1 |
 | `error_priority_1` | Error priority 1 | 533 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 1 |

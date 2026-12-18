@@ -785,6 +785,34 @@ class TestIonisationCurrentScaling:
         assert await client.read_register(reg) == expected
 
 
+class TestServiceHourScaling:
+    """Regression tests for the two-hour resolution of service hour counters."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("registers", "name", "raw_value", "expected"),
+        [
+            (MAIN_CONTROLLER_REGISTERS, "main_controller_service_burning_hours", 7438, 14876.0),
+            (MAINTENANCE_REGISTERS, "maintenance_service_burning_hours", 7438, 14876.0),
+            (MAINTENANCE_REGISTERS, "service_operating_hours", 17229, 34458.0),
+            (MAINTENANCE_REGISTERS, "service_operating_hours", 65534, 131068.0),
+        ],
+    )
+    async def test_service_hours_use_two_hour_steps(
+        self, client, registers, name, raw_value, expected
+    ):
+        reg = next(r for r in registers if r.name == name)
+        assert reg.gain == 2.0
+        assert reg.unit == "h"
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [raw_value]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == expected
+
+
 class TestRegisterSpecificInactiveValues:
     """Regression tests for additional register-specific inactive raw values."""
 

@@ -35,14 +35,14 @@ MAINTENANCE_REGISTERS = [
         label=_text("Service burning hours", "Brennstunden seit Wartung"),
         description=_text("Burner hours since the last service", "Brennstunden seit Wartung"),
         data_type=DataType.UINT16, access=AccessMode.READ,
-        unit="h",
+        gain=2.0, unit="h",
     ),
     RegisterDefinition(
         address=515, name="service_operating_hours",
         label=_text("Service operating hours", "Betriebsstunden seit Wartung"),
         description=_text("Operating hours since the last service", "Betriebsstunden seit letzter Wartung"),
         data_type=DataType.UINT16, access=AccessMode.READ,
-        unit="h",
+        gain=2.0, unit="h",
     ),
     RegisterDefinition(
         address=531, name="appliance_on_error",
