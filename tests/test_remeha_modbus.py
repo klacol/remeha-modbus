@@ -228,6 +228,30 @@ class TestClientReadRegister:
         assert reg.enum_label_for(result, "de") == "Ja"
 
     @pytest.mark.asyncio
+    async def test_defined_enum_0xff_takes_precedence_over_invalid_sentinel(self, client):
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [255]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_error_priority"
+        )
+        assert await client.read_register(reg) == "no_error"
+        assert reg.enum_label_for("no_error", "en") == "No error"
+        assert reg.enum_label_for("no_error", "de") == "Kein Fehler"
+
+    @pytest.mark.asyncio
+    async def test_undefined_enum_0xff_still_returns_none(self, client):
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [255]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "cooling_enabled")
+        assert await client.read_register(reg) is None
+
+    @pytest.mark.asyncio
     async def test_read_uint32_counter(self, client):
         mock_response = MagicMock()
         mock_response.isError.return_value = False
@@ -490,6 +514,13 @@ class TestEnumDefinitions:
         assert reg.enum_label_for(0, "en") == "No notification"
         assert reg.enum_label_for(0, "de") == "Keine Meldung"
         assert reg.enum_value_for_name("none") == 0
+
+    def test_error_priority_1_255_is_no_error(self):
+        reg = next(r for r in MAINTENANCE_REGISTERS if r.name == "error_priority_1")
+        assert reg.enum_name_for(255) == "no_error"
+        assert reg.enum_label_for(255, "en") == "No error"
+        assert reg.enum_label_for(255, "de") == "Kein Fehler"
+        assert reg.enum_value_for_name("no_error") == 255
 
     @pytest.mark.asyncio
     async def test_read_register_returns_technical_enum_name(self, client):

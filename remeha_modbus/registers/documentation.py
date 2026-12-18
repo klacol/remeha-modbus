@@ -389,14 +389,13 @@ def render_registers_markdown(language: str = "en") -> str:
             "These points affect the interpretation of the tabulated values. Details "
             "are in [analysis.md](analysis.md).",
             "",
-            "- **`appliance_error_priority`:** `255 = No error` (German: `Kein Fehler`) is defined as an "
-            "enum value, but is currently caught by the ENUM8 invalid sentinel and "
-            "returned as `None`. `error_priority_1` and `current_error_1` also "
-            "return `None` in the error-free state (raw value 255 and 65535 "
-            "respectively).",
-            "- **`appliance_error`:** `0xFFFF` means “no error” according to its "
-            "description, but is treated as an invalid UINT16 value and returned "
-            "as `None`.",
+            "- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the "
+            "documented invalid UINT16 sentinel and is returned as `None`; for these "
+            "error-code registers it means “no error code”.",
+            "- **`error_priority_1`:** raw value `255` is mapped to `no_error` "
+            "(en: “No error”, de: “Kein Fehler”) based on device behaviour observed "
+            "during live testing; the GTW-08 parameter list only documents values "
+            "0, 3 and 6 for this register.",
             "- **`service_notification`:** raw value `0` is mapped to `none` "
             "(en: “No notification”, de: “Keine Meldung”) based on device behaviour "
             "observed during live testing; the GTW-08 parameter list only documents "

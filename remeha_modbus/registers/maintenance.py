@@ -68,6 +68,8 @@ MAINTENANCE_REGISTERS = [
             0: _enum("lockout", "Lockout", "Verriegelung"),
             3: _enum("blocking", "Blocking", "Sperrung"),
             6: _enum("warning", "Warning", "Warnung"),
+            # 255 = no error: observed on the device; the parameter list omits it here.
+            255: _enum("no_error", "No error", "Kein Fehler"),
         },
     ),
 ]

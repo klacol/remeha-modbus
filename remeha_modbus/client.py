@@ -82,6 +82,13 @@ class RemehaModbusClient:
 
         raw_value = self._decode_registers(result.registers, register)
 
+        # Explicitly defined enum values take precedence over the generic
+        # invalid-value sentinel (e.g. 0xFF means "no error" for some enums).
+        if register.data_type == DataType.ENUM8 and register.enum_values:
+            enum_name = register.enum_name_for(raw_value)
+            if enum_name is not None:
+                return enum_name
+
         # Check for invalid sentinel value
         invalid = INVALID_VALUES.get(register.data_type)
         if invalid is not None and raw_value == invalid:
@@ -93,9 +100,6 @@ class RemehaModbusClient:
 
         # Resolve enum
         if register.data_type == DataType.ENUM8 and register.enum_values:
-            enum_name = register.enum_name_for(raw_value)
-            if enum_name is not None:
-                return enum_name
             return f"unknown({raw_value})"
 
         return raw_value

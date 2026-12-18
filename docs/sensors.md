@@ -314,6 +314,7 @@ Maintenance status, service counters and the first error instance. Part of `read
 | 0 | `lockout` | Lockout | Verriegelung |
 | 3 | `blocking` | Blocking | Sperrung |
 | 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
 
 
 ## Zones / circuits (chapter 9)
@@ -376,8 +377,8 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 
 These points affect the interpretation of the tabulated values. Details are in [analysis.md](analysis.md).
 
-- **`appliance_error_priority`:** `255 = No error` (German: `Kein Fehler`) is defined as an enum value, but is currently caught by the ENUM8 invalid sentinel and returned as `None`. `error_priority_1` and `current_error_1` also return `None` in the error-free state (raw value 255 and 65535 respectively).
-- **`appliance_error`:** `0xFFFF` means “no error” according to its description, but is treated as an invalid UINT16 value and returned as `None`.
+- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”.
+- **`error_priority_1`:** raw value `255` is mapped to `no_error` (en: “No error”, de: “Kein Fehler”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 0, 3 and 6 for this register.
 - **`service_notification`:** raw value `0` is mapped to `none` (en: “No notification”, de: “Keine Meldung”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 1–4 (A, B, C, custom).
 - **`appliance_status`, `appliance_sub_status`:** no enum table is implemented for these ENUM8 registers; they return the numeric codes.
 - **INT8 (latent):** the decoder handles negative INT8 values incorrectly (e.g. 0xFF → 255 instead of −1). No register currently uses this type.
