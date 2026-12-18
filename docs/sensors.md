@@ -20,7 +20,7 @@ python scripts/generate_sensor_docs.py
 | Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 16 | 256–292 |
 | Appliance | `read_appliance()`, `read_all_sensors()` | 26 | 384–502 |
 | Maintenance | `read_maintenance()`, `read_all_sensors()` | 7 | 512–533 |
-| Zones / circuits | `read_zone(1)` … `read_zone(12)` | 13 fields per zone, 12 zones | 640–6783 |
+| Zones / circuits | `read_zone(1)` … `read_zone(12)` | 14 fields per zone, 12 zones | 640–6783 |
 
 `read_all_sensors()` reads the 56 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
 
@@ -478,6 +478,7 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 | `zone{n}_zone_room_setpoint_1` | Room temperature setpoint 1 | 10 | 650 | `UINT16` | 1 | read/write | 0.1 | °C | Room temperature setpoint for user activity 1 |
 | `zone{n}_zone_dhw_comfort_setpoint` | DHW comfort setpoint | 25 | 665 | `UINT16` | 1 | read/write | 0.01 | °C | Domestic hot water comfort temperature |
 | `zone{n}_zone_dhw_reduced_setpoint` | DHW reduced setpoint | 26 | 666 | `UINT16` | 1 | read/write | 0.01 | °C | Reduced domestic hot water temperature |
+| `zone{n}_current_flow_setpoint` | Current flow setpoint | 461 | 1101 | `UINT16` | 1 | read | 0.01 | °C | Current flow temperature setpoint of the zone |
 | `zone{n}_heating_demand` | Heating demand | 466 | 1106 | `ENUM8` | 1 | read | 1 | – | On/off heating demand for the zone |
 | `zone{n}_current_activity` | Current activity | 467 | 1107 | `ENUM8` | 1 | read | 1 | – | Current activity of the zone |
 | `zone{n}_current_heating_mode` | Current heating mode | 469 | 1109 | `ENUM8` | 1 | read | 1 | – | Current operating mode of the zone |

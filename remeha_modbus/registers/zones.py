@@ -88,6 +88,13 @@ ZONE_REGISTERS_TEMPLATE = [
         gain=0.01, unit="°C",
     ),
     RegisterDefinition(
+        address=461, name="current_flow_setpoint",
+        label=_text("Current flow setpoint", "Aktueller Vorlauf-Sollwert"),
+        description=_text("Current flow temperature setpoint of the zone", "Aktueller Vorlauftemperatur-Sollwert des Kreises"),
+        data_type=DataType.UINT16, access=AccessMode.READ,
+        gain=0.01, unit="°C",
+    ),
+    RegisterDefinition(
         address=466, name="heating_demand",
         label=_text("Heating demand", "Heizanforderung"),
         description=_text("On/off heating demand for the zone", "Ein/Aus-Heizanforderung des Kreises"),

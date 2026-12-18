@@ -780,6 +780,7 @@ class TestZoneRuntimeRegisters:
         zone1 = {r.name: r for r in get_zone_registers(1)}
         zone2 = {r.name: r for r in get_zone_registers(2)}
 
+        assert zone1["zone1_current_flow_setpoint"].address == 1101
         assert zone1["zone1_heating_demand"].address == 1106
         assert zone1["zone1_current_activity"].address == 1107
         assert zone1["zone1_current_heating_mode"].address == 1109
@@ -790,7 +791,11 @@ class TestZoneRuntimeRegisters:
         assert zone2["zone2_pump_running"].address == 1622
         assert zone2["zone2_pump_run_hours"].address == 1627
         assert zone2["zone2_pump_starts"].address == 1629
+        assert zone2["zone2_current_flow_setpoint"].address == 1613
 
+        flow_setpoint = zone1["zone1_current_flow_setpoint"]
+        assert flow_setpoint.gain == 0.01
+        assert flow_setpoint.unit == "°C"
         hours = zone2["zone2_pump_run_hours"]
         assert hours.register_count == 2
         assert hours.gain == 1.0
@@ -813,6 +818,26 @@ class TestZoneRuntimeRegisters:
         assert mode.enum_name_for(0) == "standby"
         assert mode.enum_name_for(1) == "heating"
         assert mode.enum_name_for(2) == "cooling"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("zone_number", "raw_value", "expected"),
+        [(1, 4200, 42.0), (2, 6050, 60.5)],
+    )
+    async def test_current_flow_setpoint_scaling(
+        self, client, zone_number, raw_value, expected
+    ):
+        reg = next(
+            r
+            for r in get_zone_registers(zone_number)
+            if r.name == f"zone{zone_number}_current_flow_setpoint"
+        )
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [raw_value]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == expected
 
     def test_absent_zone1_pump_values_are_marked_inactive(self):
         zone1 = {r.name: r for r in get_zone_registers(1)}
