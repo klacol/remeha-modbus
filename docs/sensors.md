@@ -171,14 +171,14 @@ Setpoints, actual values, status bitfields and counters of the main controller. 
 
 | Bit | Technical name | Label (en) | Label (de) |
 |---:|---|---|---|
-| 0 | `pump_active` | Pump active | Pumpe aktiv |
-| 1 | `power_engine_active` | Power engine active | Leistungsmotor aktiv |
-| 2 | `dhw_generating` | DHW generating | TWW-Erzeugung |
-| 3 | `ch_possible` | CH possible | Heizung möglich |
-| 4 | `dhw_possible` | DHW possible | TWW möglich |
-| 5 | `cooling_possible` | Cooling possible | Kühlung möglich |
-| 6 | `electric_possible` | Electric possible | Elektrisch möglich |
-| 7 | `lockout_present` | Lockout present | Verriegelung aktiv |
+| 0 | `direct_zones_allowed` | Direct zones allowed to run | Ungemischte Kreise freigegeben |
+| 1 | `mixing_circuits_allowed` | Mixing circuits allowed to run | Mischerkreise freigegeben |
+| 2 | `all_valves_open_pump_running` | All valves open/pump running within safety | Alle Ventile offen/Pumpe läuft innerhalb der Sicherheit |
+| 3 | `manual_heat_demand_active` | Manual heat demand active | Manuelle Wärmeanforderung aktiv |
+| 4 | `cooling_allowed` | Cooling allowed | Kühlen erlaubt |
+| 5 | `dhw_circuits_allowed` | DHW circuits allowed to run | TWW-Kreise freigegeben |
+| 6 | `heat_engine_active` | Heat engine active | Brennereinheit aktiv |
+| 7 | `padding` | Padding | Padding |
 
 `producer_request`
 

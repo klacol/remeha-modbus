@@ -69,14 +69,19 @@ MAIN_CONTROLLER_REGISTERS = [
         description=_text("Producer status bitfield", "Erzeuger-Statusbitfeld"),
         data_type=DataType.UINT8, access=AccessMode.READ,
         bit_definitions={
-            0: _bit("pump_active", "Pump active", "Pumpe aktiv"),
-            1: _bit("power_engine_active", "Power engine active", "Leistungsmotor aktiv"),
-            2: _bit("dhw_generating", "DHW generating", "TWW-Erzeugung"),
-            3: _bit("ch_possible", "CH possible", "Heizung möglich"),
-            4: _bit("dhw_possible", "DHW possible", "TWW möglich"),
-            5: _bit("cooling_possible", "Cooling possible", "Kühlung möglich"),
-            6: _bit("electric_possible", "Electric possible", "Elektrisch möglich"),
-            7: _bit("lockout_present", "Lockout present", "Verriegelung aktiv"),
+            # Bit meanings from GTW-08 configuration manual 7854678 v01 (2023).
+            0: _bit("direct_zones_allowed", "Direct zones allowed to run", "Ungemischte Kreise freigegeben"),
+            1: _bit("mixing_circuits_allowed", "Mixing circuits allowed to run", "Mischerkreise freigegeben"),
+            2: _bit(
+                "all_valves_open_pump_running",
+                "All valves open/pump running within safety",
+                "Alle Ventile offen/Pumpe läuft innerhalb der Sicherheit",
+            ),
+            3: _bit("manual_heat_demand_active", "Manual heat demand active", "Manuelle Wärmeanforderung aktiv"),
+            4: _bit("cooling_allowed", "Cooling allowed", "Kühlen erlaubt"),
+            5: _bit("dhw_circuits_allowed", "DHW circuits allowed to run", "TWW-Kreise freigegeben"),
+            6: _bit("heat_engine_active", "Heat engine active", "Brennereinheit aktiv"),
+            7: _bit("padding", "Padding", "Padding"),
         },
     ),
     RegisterDefinition(

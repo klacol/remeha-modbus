@@ -647,6 +647,36 @@ class TestBitDefinitions:
         assert reg.bit_definitions[0].name == "flame"
         assert reg.bit_definitions[0].label == {"en": "Flame", "de": "Flamme"}
 
+    def test_producer_status_uses_newer_manual_bit_meanings(self):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "producer_status"
+        )
+        assert {bit: value.name for bit, value in reg.bit_definitions.items()} == {
+            0: "direct_zones_allowed",
+            1: "mixing_circuits_allowed",
+            2: "all_valves_open_pump_running",
+            3: "manual_heat_demand_active",
+            4: "cooling_allowed",
+            5: "dhw_circuits_allowed",
+            6: "heat_engine_active",
+            7: "padding",
+        }
+        assert decode_bitfield(reg, 35) == (
+            "direct_zones_allowed, mixing_circuits_allowed, dhw_circuits_allowed"
+        )
+        assert decode_bitfield(reg, 99) == (
+            "direct_zones_allowed, mixing_circuits_allowed, "
+            "dhw_circuits_allowed, heat_engine_active"
+        )
+        assert reg.bit_definitions[6].label == {
+            "en": "Heat engine active",
+            "de": "Brennereinheit aktiv",
+        }
+        assert decode_bitfield(reg, 35, "de") == (
+            "Ungemischte Kreise freigegeben, Mischerkreise freigegeben, "
+            "TWW-Kreise freigegeben"
+        )
+
     def test_decode_bitfield_returns_technical_names_by_default(self):
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
