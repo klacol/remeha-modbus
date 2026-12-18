@@ -26,7 +26,7 @@ Main points:
 |---|---|
 | `remeha_modbus/registers.py` | Data model (`DataType`, `AccessMode`, `RegisterDefinition`), register catalog, `decode_bitfield`, `INVALID_VALUES`, generator functions for board and zone registers |
 | `remeha_modbus/client.py` | `RemehaModbusClient` based on `AsyncModbusTcpClient`: read, write, decode, scale, read groups |
-| `remeha_modbus/device_map.py` | Model identification via article numbers/device type (currently one entry: Remeha Quinta Ace 160) |
+| `remeha_modbus/device_map.py` | Best-effort model hints from a complete board fingerprint (currently one entry: Remeha Quinta Ace 65 S-Control; model taken from the installation invoice) |
 | `remeha_modbus/__init__.py` | Public exports: `RemehaModbusClient`, `NOT_SUPPORTED`, `RegisterDefinition`, `DataType`, `decode_bitfield` |
 | `scripts/test_connection.py` | Manual test script against a gateway (hard-coded addresses) |
 | `tests/test_remeha_modbus.py` | 25 mocked unit tests |

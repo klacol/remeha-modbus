@@ -134,8 +134,7 @@ async def test_modbus(host: str, port: int, device_id: int) -> bool:
         print("=== Geräteinformation (Device Info) ===")
         try:
             device_info = await client.read_device_info()
-            # Collect article numbers for device identification
-            article_numbers = []
+            # Print board information for device identification
             for name, value in device_info.items():
                 if isinstance(value, dict):
                     # Board sub-dict: strip boardN_ prefix from keys
@@ -146,17 +145,15 @@ async def test_modbus(host: str, port: int, device_id: int) -> bool:
                             continue
                         short_key = k.replace(prefix, "", 1)
                         board_values.append(f"{short_key}={v}")
-                        if short_key == "article_number":
-                            article_numbers.append(int(v))
                     if board_values:
                         print(f"  {name}: {', '.join(board_values)}")
                 else:
                     print(_format_value(name, value))
             # Try to identify the boiler model
-            device_type = device_info.get("device_type_gtw08")
-            model = identify_device(article_numbers, device_type)
+            model = identify_device(device_info)
             if model:
-                print(f"\n  >>> Device identified: {model}")
+                print(f"\n  >>> Possible model match: {model}")
+                print("      Based on the complete board fingerprint; confirm on the type plate.")
             else:
                 print(f"\n  >>> Unknown device. Please report at:")
                 print(f"      https://github.com/klacol/remeha-modbus/issues")

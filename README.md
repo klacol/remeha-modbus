@@ -70,8 +70,7 @@ asyncio.run(main())
 
 ## Localized register metadata
 
-Every `RegisterDefinition` has a stable technical `name` plus a `label` and a
-`description` in each supported language (`en`, `de`):
+Every `RegisterDefinition` has a stable technical `name` plus a `label` and a `description` in each supported language (`en`, `de`):
 
 ```python
 from remeha_modbus import SUPPORTED_LANGUAGES, localized_text
@@ -86,13 +85,9 @@ print(reg.description_for("de-DE"))     # Außentemperaturmessung
 print(localized_text(reg.label, "de"))  # Außentemperatur
 ```
 
-`label_for()` and `description_for()` accept locale tags such as `de-DE` and fall
-back to English for unsupported languages. The full bilingual register list is
-generated into [docs/sensors.md](docs/sensors.md).
+`label_for()` and `description_for()` accept locale tags such as `de-DE` and fall back to English for unsupported languages. The full bilingual register list is generated into [docs/sensors.md](docs/sensors.md).
 
-Enum values have a stable technical `name` for programmatic decisions plus
-localized display labels. `enum_values` maps each raw value to an
-`EnumValueDefinition`:
+Enum values have a stable technical `name` for programmatic decisions plus localized display labels. `enum_values` maps each raw value to an `EnumValueDefinition`:
 
 ```python
 from remeha_modbus.registers import MAIN_CONTROLLER_REGISTERS
@@ -109,15 +104,9 @@ value = await client.read_register(algorithm)
 label = algorithm.enum_label_for(value, "de")  # display only
 ```
 
-`read_register()`, the group readers, `read_zone()` and `read_all_sensors()`
-return enum values as language-independent technical names, so comparisons do
-not depend on the UI language. `write_register()` also accepts a technical enum
-name for writable enum registers.
+`read_register()`, the group readers, `read_zone()` and `read_all_sensors()` return enum values as language-independent technical names, so comparisons do not depend on the UI language. `write_register()` also accepts a technical enum name for writable enum registers.
 
-Bitfield flags use the same pattern: `bit_definitions[bit]` is a
-`BitDefinition` with a stable `name` and localized `label`. `decode_bitfield()`
-returns technical flag names by default; pass a `language` argument to get
-localized display labels:
+Bitfield flags use the same pattern: `bit_definitions[bit]` is a `BitDefinition` with a stable `name` and localized `label`. `decode_bitfield()` returns technical flag names by default; pass a `language` argument to get localized display labels:
 
 ```python
 from remeha_modbus import decode_bitfield
@@ -137,10 +126,21 @@ pytest tests/ -v
 
 Tests use mocked Modbus responses so no hardware is needed.
 
+## Live validation and feedback
+
+The register definitions are based on the official GTW-08 documentation, but we cannot confirm every sensor, scaling, enum value or special value through live testing. Our live tests are currently limited to a single appliance installation and its firmware version, so we cannot verify the model name from the available Modbus data alone. Other appliances, installations and firmware versions may behave differently.
+
+### Live-tested configurations
+
+| Appliance | Controller / firmware | Gateway / firmware | Last tested |
+|---|---|---|---|
+| Remeha Quinta Ace 65 S-Control (65 kW) | CU-GH08: 267, SCB-10_D: 259 | GTW-08: 256 | 2026-12-18 |
+
+Feedback from other devices and firmware versions is highly appreciated. Please report observations such as raw values versus displayed values, register behavior, or documentation discrepancies via [GitHub Issues](https://github.com/klacol/remeha-modbus/issues), including the appliance model, GTW-08 and appliance firmware versions where available.
+
 ## Hardware Setup
 
-Requires a **Remeha GTW-08** Modbus gateway connected to the heating system's L-Bus.
-The gateway provides Modbus TCP access over Ethernet.
+Requires a **Remeha GTW-08** Modbus gateway connected to the heating system's L-Bus. The gateway provides Modbus TCP access over Ethernet.
 
 - Set the Modbus address via the GTW-08 rotary switch
 - Default port: 502
