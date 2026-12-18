@@ -17,12 +17,12 @@ python scripts/generate_sensor_docs.py
 | GTW-08 device information | `read_device_info()` | 2 | 1–11 |
 | System discovery | `read_system_discovery()`, `read_all_sensors()` | 7 | 128–200 |
 | Board information | `read_device_info()` → `board_1` … `board_n` | 5 fields per board, up to 10 boards | 129–188 |
-| Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 16 | 256–292 |
+| Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 17 | 256–304 |
 | Appliance | `read_appliance()`, `read_all_sensors()` | 26 | 384–502 |
 | Maintenance | `read_maintenance()`, `read_all_sensors()` | 26 | 512–551 |
 | Zones / circuits | `read_zone(1)` … `read_zone(12)` | 16 fields per zone, 12 zones | 640–6783 |
 
-`read_all_sensors()` reads the 75 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
+`read_all_sensors()` reads the 76 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
 
 ## Legend
 
@@ -143,6 +143,7 @@ Setpoints, actual values, status bitfields and counters of the main controller. 
 | `main_controller_burner_starts` | Burner starts (main controller) | 288 | `UINT32` | 2 | read | 1 | – | Burner start counter |
 | `main_controller_burner_hours` | Burner hours (main controller) | 290 | `UINT32` | 2 | read | 1 | h | Burner hours counter |
 | `main_controller_service_burning_hours` | Burner hours since last service | 292 | `UINT16` | 1 | read | 2 | h | Burner hours since the last service |
+| `appliance_total_operating_hours` | Total operating hours | 303 | `UINT32` | 2 | read | 1 | h | Total operating hours of the appliance |
 
 **Enumeration values**
 

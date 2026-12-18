@@ -167,4 +167,14 @@ MAIN_CONTROLLER_REGISTERS = [
         data_type=DataType.UINT16, access=AccessMode.READ,
         gain=2.0, unit="h",
     ),
+    RegisterDefinition(
+        address=303, name="appliance_total_operating_hours",
+        label=_text("Total operating hours", "Gesamtbetriebsstunden"),
+        description=_text(
+            "Total operating hours of the appliance",
+            "Gesamte Betriebsstunden des Geräts",
+        ),
+        data_type=DataType.UINT32, access=AccessMode.READ,
+        register_count=2, unit="h",
+    ),
 ]

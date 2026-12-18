@@ -1131,6 +1131,30 @@ class TestServiceHourScaling:
         assert await client.read_register(reg) == expected
 
 
+class TestTotalOperatingHours:
+    """Test total appliance operating-hour counter."""
+
+    @pytest.mark.asyncio
+    async def test_total_operating_hours(self, client):
+        reg = next(
+            r
+            for r in MAIN_CONTROLLER_REGISTERS
+            if r.name == "appliance_total_operating_hours"
+        )
+        assert reg.address == 303
+        assert reg.data_type == DataType.UINT32
+        assert reg.register_count == 2
+        assert reg.gain == 1.0
+        assert reg.unit == "h"
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0x0000, 0xB60D]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == 46605
+
+
 class TestServiceBurnerStarts:
     """Test the UINT32 counter for burner starts since last service."""
 

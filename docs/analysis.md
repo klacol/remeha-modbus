@@ -103,7 +103,7 @@ Major gaps:
 - **Cascade:** not present at all (addresses 7000–7007, 7100–7146).
 - **Buffer tank:** not present at all (addresses 7500–7606).
 - **Maintenance:** error instances 2–10 (534–551) and the service burner-start counter at 516 are now mapped; address 517 is undocumented and not used.
-- **Main controller:** service/auxiliary counters (293–304), timestamps (350–352).
+- **Main controller:** auxiliary counters 293–302 and timestamps 350–352 are still missing. Total operating hours are now mapped at 303–304 (`UINT32`, live raw `46605`).
 - **Appliance:** neutral band (387), cooling setpoints (407–408), power setpoint (414), internal heat demand (416–418), further counters (423–432), `cooling_forced` (503).
 - **System discovery:** number of disabled zones, heating/cooling zones, process heat, swimming pool and other zones (190, 192, 194–196).
 
