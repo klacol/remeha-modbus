@@ -464,9 +464,6 @@ def render_registers_markdown(language: str = "en") -> str:
             "live installation returns `0xFFFFFFFF`, handled as `INACTIVE`. "
             "Community feedback from an installation with an active auxiliary "
             "heater is requested.",
-            "- **INT8 (latent):** the decoder handles negative INT8 values "
-            "incorrectly (e.g. 0xFF → 255 instead of −1). No register currently "
-            "uses this type.",
             "",
         ]
     )

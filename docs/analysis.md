@@ -13,7 +13,7 @@ Main points:
 - The declared `pymodbus` lower bound (`>=3.6`) does not match the `device_id` parameter used in the code; that parameter only exists since PyModbus 3.10. With 3.6–3.9, read/write calls fail. **Fixed:** requirement raised to `pymodbus>=3.16.3,<4`.
 - Negative values for single-register fields (e.g. `temperature_setpoint`) cannot be written with `write_register`: `pymodbus` receives a negative integer and fails during encoding.
 - `appliance_error_priority = 255` ("Kein Fehler") is defined as an enum value, but is caught earlier as an invalid value and returns `None`.
-- INT8 decoding is broken (the sign is lost). No INT8 register currently exists, so the bug is latent.
+- INT8 decoding lost the sign. No INT8 register currently exists, so the bug was latent. **Fixed:** the low byte is masked before sign extension.
 - The catalog covers only about one fifth of the word addresses documented in the parameter list. Whole chapters (cascade, buffer tank) and nearly all zone registers are missing; the README claim "Full register definitions" is not accurate.
 - Error handling mixes communication errors, unsupported registers and invalid measurements; the semantics of `NOT_SUPPORTED` and `None` are inconsistent.
 - Some scalings deviate from the rules in the parameter list or conflict with them and should be verified on the real heating system.
@@ -138,6 +138,8 @@ Recommendation: mask single registers with `raw_value & 0xFFFF`, validate inputs
 The parameter list names invalid values only for integer types (section 3.3), not for ENUM8. ENUM8 should therefore not be considered "invalid" across the board – or the handling has to be register-specific. It should also be clarified whether other enums might use `255` as a valid value.
 
 #### A4 – INT8 decoding loses the sign (medium, latent)
+
+**Fixed:** `_decode_registers` now masks INT8 to the low byte before sign-extending it. Raw `0x00FF` decodes to −1, `0x0080` to −128 (and therefore triggers the invalid sentinel), and `0x017F` to 127. Regression tests cover these cases. No register currently uses INT8.
 
 `client.py:217-227`: the sign conversion for INT8/INT16 runs before masking to the low byte. Example: raw value `0x00FF` yields `255` instead of `-1`; `0x0080` yields `128` instead of `-128`, so the invalid sentinel `-128` never triggers either. No INT8 register is currently defined, but the bug can become active when new registers are added. `BOOL8` is likewise only handled as "mask the byte"; dedicated tests are missing.
 

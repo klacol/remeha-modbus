@@ -176,6 +176,35 @@ class TestClientDecoding:
         result = client._decode_registers([0x0003], reg)
         assert result == 3  # decode returns raw, enum resolution happens in read_register
 
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            (0x00FF, -1),
+            (0x0080, -128),
+            (0x017F, 127),
+            (0xFFFF, -1),
+            (0x0000, 0),
+            (0x0100, 0),
+        ],
+    )
+    def test_decode_int8_from_low_byte(self, client, raw, expected):
+        reg = _make_register(
+            address=1, name="signed_byte", description="Vorzeichenbehaftetes Byte",
+            data_type=DataType.INT8, access=AccessMode.READ,
+        )
+        assert client._decode_registers([raw], reg) == expected
+
+    @pytest.mark.asyncio
+    async def test_read_int8_invalid_sentinel_returns_none(self, client):
+        reg = _make_register(
+            address=1, name="signed_byte", description="Vorzeichenbehaftetes Byte",
+            data_type=DataType.INT8, access=AccessMode.READ,
+        )
+        response = _make_response(0x0080)
+        client._client.read_holding_registers = AsyncMock(return_value=response)
+
+        assert await client.read_register(reg) is None
+
 
 class TestClientReadRegister:
     """Test full read_register flow with mocked Modbus responses."""

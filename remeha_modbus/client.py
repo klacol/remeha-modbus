@@ -353,17 +353,21 @@ class RemehaModbusClient:
                 raw = (raw << 16) | reg
             return raw
 
+        # INT8 and the unsigned 8-bit types are stored in the low byte of
+        # a 16-bit register. Mask before sign-extending INT8.
+        if definition.data_type in (DataType.UINT8, DataType.ENUM8, DataType.BOOL8, DataType.INT8):
+            raw = raw & 0xFF
+
         # Handle signed types
-        if definition.data_type in (DataType.INT16, DataType.INT8):
+        if definition.data_type == DataType.INT8:
+            if raw >= 0x80:
+                raw -= 0x100
+        elif definition.data_type == DataType.INT16:
             if raw >= 0x8000:
                 raw -= 0x10000
         elif definition.data_type == DataType.INT32:
             if raw >= 0x80000000:
                 raw -= 0x100000000
-
-        # For UINT8/ENUM8/BOOL8, value is in LSB of the register
-        if definition.data_type in (DataType.UINT8, DataType.ENUM8, DataType.BOOL8):
-            raw = raw & 0xFF
 
         return raw
 
