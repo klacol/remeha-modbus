@@ -78,6 +78,16 @@ MAINTENANCE_REGISTERS = [
         gain=2.0, unit="h",
     ),
     RegisterDefinition(
+        address=516, name="service_burner_starts",
+        label=_text("Service burner starts", "Brennerstarts seit Wartung"),
+        description=_text(
+            "Number of heat generator starts since the last service",
+            "Anzahl der Erzeugerstarts seit der letzten Wartung",
+        ),
+        data_type=DataType.UINT32, access=AccessMode.READ,
+        register_count=2,
+    ),
+    RegisterDefinition(
         address=531, name="appliance_on_error",
         label=_text("Appliance error present", "Fehler am Gerät vorhanden"),
         description=_text("Indicates whether an appliance error is present", "Fehler am Gerät vorhanden"),

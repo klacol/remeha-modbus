@@ -1131,6 +1131,28 @@ class TestServiceHourScaling:
         assert await client.read_register(reg) == expected
 
 
+class TestServiceBurnerStarts:
+    """Test the UINT32 counter for burner starts since last service."""
+
+    @pytest.mark.asyncio
+    async def test_service_burner_starts(self, client):
+        reg = next(
+            r for r in MAINTENANCE_REGISTERS if r.name == "service_burner_starts"
+        )
+        assert reg.address == 516
+        assert reg.data_type == DataType.UINT32
+        assert reg.register_count == 2
+        assert reg.gain == 1.0
+        assert reg.unit == ""
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0x0000, 0xB173]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == 45427
+
+
 class TestRegisterSpecificInactiveValues:
     """Regression tests for additional register-specific inactive raw values."""
 

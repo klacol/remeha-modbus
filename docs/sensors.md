@@ -19,10 +19,10 @@ python scripts/generate_sensor_docs.py
 | Board information | `read_device_info()` → `board_1` … `board_n` | 5 fields per board, up to 10 boards | 129–188 |
 | Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 16 | 256–292 |
 | Appliance | `read_appliance()`, `read_all_sensors()` | 26 | 384–502 |
-| Maintenance | `read_maintenance()`, `read_all_sensors()` | 25 | 512–551 |
+| Maintenance | `read_maintenance()`, `read_all_sensors()` | 26 | 512–551 |
 | Zones / circuits | `read_zone(1)` … `read_zone(12)` | 16 fields per zone, 12 zones | 640–6783 |
 
-`read_all_sensors()` reads the 74 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
+`read_all_sensors()` reads the 75 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
 
 ## Legend
 
@@ -434,6 +434,7 @@ Maintenance status, service counters and the first error instance. Part of `read
 | `service_notification` | Service notification | 513 | `ENUM8` | 1 | read | 1 | – | Current or upcoming maintenance notification |
 | `maintenance_service_burning_hours` | Service burning hours | 514 | `UINT16` | 1 | read | 2 | h | Burner hours since the last service |
 | `service_operating_hours` | Service operating hours | 515 | `UINT16` | 1 | read | 2 | h | Operating hours since the last service |
+| `service_burner_starts` | Service burner starts | 516 | `UINT32` | 2 | read | 1 | – | Number of heat generator starts since the last service |
 | `appliance_on_error` | Appliance error present | 531 | `ENUM8` | 1 | read | 1 | – | Indicates whether an appliance error is present |
 | `current_error_1` | Current error 1 | 532 | `UINT16` | 1 | read | 1 | – | Error code of instance 1 |
 | `error_priority_1` | Error priority 1 | 533 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 1 |

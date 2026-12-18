@@ -102,7 +102,7 @@ Major gaps:
 - **Zones:** only `zone_type`, `zone_function`, `zone_flow_setpoint`, `zone_mode`, `zone_room_setpoint_1`, `zone_dhw_comfort_setpoint`, `zone_dhw_reduced_setpoint` (offsets 0, 1, 8, 9, 10, 25, 26). Missing are, among others, all runtime sensors (flow temperature, room temperature, pump state, requests), all further setpoints, time programs and counters.
 - **Cascade:** not present at all (addresses 7000–7007, 7100–7146).
 - **Buffer tank:** not present at all (addresses 7500–7606).
-- **Maintenance:** error instances 2–10 (534–551) are now mapped; service burner starts (516–517) are still missing.
+- **Maintenance:** error instances 2–10 (534–551) and the service burner-start counter at 516 are now mapped; address 517 is undocumented and not used.
 - **Main controller:** service/auxiliary counters (293–304), timestamps (350–352).
 - **Appliance:** neutral band (387), cooling setpoints (407–408), power setpoint (414), internal heat demand (416–418), further counters (423–432), `cooling_forced` (503).
 - **System discovery:** number of disabled zones, heating/cooling zones, process heat, swimming pool and other zones (190, 192, 194–196).
