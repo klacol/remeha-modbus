@@ -389,10 +389,6 @@ def render_registers_markdown(language: str = "en") -> str:
             "These points affect the interpretation of the tabulated values. Details "
             "are in [analysis.md](analysis.md).",
             "",
-            "- **`zone_room_setpoint_1`:** the library currently uses `gain=0.01`. "
-            "Section 3.2.1 of the parameter list requires gain 0.1 for room "
-            "temperatures. This appears to be a factor of 10 too small; the table "
-            "shows the current code state and the fix is still pending.",
             "- **`appliance_error_priority`:** `255 = No error` (German: `Kein Fehler`) is defined as an "
             "enum value, but is currently caught by the ENUM8 invalid sentinel and "
             "returned as `None`. `error_priority_1` and `current_error_1` also "

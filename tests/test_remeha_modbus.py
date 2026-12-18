@@ -618,3 +618,47 @@ class TestPackageLayout:
         assert zones.ZONE_REGISTERS_TEMPLATE is ZONE_REGISTERS_TEMPLATE
         assert accessors.get_board_registers is get_board_registers
         assert accessors.get_zone_registers is get_zone_registers
+
+
+class TestZoneRoomSetpointScaling:
+    """Regression tests for the room temperature setpoint scaling."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("zone_number", "address", "raw_value", "expected"),
+        [
+            (1, 650, 160, 16.0),
+            (2, 1162, 220, 22.0),
+        ],
+    )
+    async def test_zone_room_setpoint_scales_by_tenths(
+        self,
+        client,
+        zone_number,
+        address,
+        raw_value,
+        expected,
+    ):
+        reg = next(
+            r
+            for r in get_zone_registers(zone_number)
+            if r.name == f"zone{zone_number}_zone_room_setpoint_1"
+        )
+        assert reg.address == address
+        assert reg.gain == 0.1
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [raw_value]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == expected
+
+    def test_other_zone_temperature_gains_are_unchanged(self):
+        zones = get_zone_registers(1)
+        flow_setpoint = next(r for r in zones if r.name == "zone1_zone_flow_setpoint")
+        dhw_comfort = next(
+            r for r in zones if r.name == "zone1_zone_dhw_comfort_setpoint"
+        )
+        assert flow_setpoint.gain == 0.01
+        assert dhw_comfort.gain == 0.01

@@ -325,7 +325,7 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 | `zone{n}_zone_function` | Zone function | 1 | 641 | `ENUM8` | 1 | read | 1 | – | Function of the zone |
 | `zone{n}_zone_flow_setpoint` | Flow setpoint | 8 | 648 | `UINT16` | 1 | read/write | 0.01 | °C | Temperature setpoint for the zone |
 | `zone{n}_zone_mode` | Zone mode | 9 | 649 | `ENUM8` | 1 | read/write | 1 | – | Mode of the zone |
-| `zone{n}_zone_room_setpoint_1` | Room temperature setpoint 1 | 10 | 650 | `UINT16` | 1 | read/write | 0.01 | °C | Room temperature setpoint for user activity 1 |
+| `zone{n}_zone_room_setpoint_1` | Room temperature setpoint 1 | 10 | 650 | `UINT16` | 1 | read/write | 0.1 | °C | Room temperature setpoint for user activity 1 |
 | `zone{n}_zone_dhw_comfort_setpoint` | DHW comfort setpoint | 25 | 665 | `UINT16` | 1 | read/write | 0.01 | °C | Domestic hot water comfort temperature |
 | `zone{n}_zone_dhw_reduced_setpoint` | DHW reduced setpoint | 26 | 666 | `UINT16` | 1 | read/write | 0.01 | °C | Reduced domestic hot water temperature |
 
@@ -375,7 +375,6 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 
 These points affect the interpretation of the tabulated values. Details are in [analysis.md](analysis.md).
 
-- **`zone_room_setpoint_1`:** the library currently uses `gain=0.01`. Section 3.2.1 of the parameter list requires gain 0.1 for room temperatures. This appears to be a factor of 10 too small; the table shows the current code state and the fix is still pending.
 - **`appliance_error_priority`:** `255 = No error` (German: `Kein Fehler`) is defined as an enum value, but is currently caught by the ENUM8 invalid sentinel and returned as `None`. `error_priority_1` and `current_error_1` also return `None` in the error-free state (raw value 255 and 65535 respectively).
 - **`appliance_error`:** `0xFFFF` means “no error” according to its description, but is treated as an invalid UINT16 value and returned as `None`.
 - **`service_notification`:** no label is defined for raw value `0` (returned as `unknown(0)`). The enum table only contains 1–4.

@@ -71,7 +71,7 @@ ZONE_REGISTERS_TEMPLATE = [
         label=_text("Room temperature setpoint 1", "Raumtemperatursollwert 1"),
         description=_text("Room temperature setpoint for user activity 1", "Raumtemperatursollwert Benutzeraktivität 1"),
         data_type=DataType.UINT16, access=AccessMode.READ_WRITE,
-        gain=0.01, unit="°C",
+        gain=0.1, unit="°C",
     ),
     RegisterDefinition(
         address=25, name="zone_dhw_comfort_setpoint",
