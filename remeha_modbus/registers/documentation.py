@@ -458,6 +458,12 @@ def render_registers_markdown(language: str = "en") -> str:
             "to `no_error` (en: “No error”, de: “Kein Fehler”). The original 2019 "
             "parameter list documents this value explicitly; the 2023 manual's "
             "error-priority table lists only 0, 3 and 6.",
+            "- **`main_controller_backup1_*` / `main_controller_backup2_*`:** these "
+            "four counters come only from the 2019 parameter list and are not yet "
+            "confirmed on a system with an installed backup heater. The gas-only "
+            "live installation returns `0xFFFFFFFF`, handled as `INACTIVE`. "
+            "Community feedback from an installation with an active auxiliary "
+            "heater is requested.",
             "- **INT8 (latent):** the decoder handles negative INT8 values "
             "incorrectly (e.g. 0xFF → 255 instead of −1). No register currently "
             "uses this type.",

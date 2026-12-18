@@ -1131,6 +1131,47 @@ class TestServiceHourScaling:
         assert await client.read_register(reg) == expected
 
 
+class TestBackupHeaterCounters:
+    """Provisional definitions for the legacy auxiliary-heater counters."""
+
+    @pytest.mark.parametrize(
+        ("name", "address", "unit"),
+        [
+            ("main_controller_backup1_starts", 295, ""),
+            ("main_controller_backup1_hours", 297, "h"),
+            ("main_controller_backup2_starts", 299, ""),
+            ("main_controller_backup2_hours", 301, "h"),
+        ],
+    )
+    def test_backup_counter_definitions(self, name, address, unit):
+        reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == name)
+        assert reg.address == address
+        assert reg.data_type == DataType.UINT32
+        assert reg.register_count == 2
+        assert reg.gain == 1.0
+        assert reg.unit == unit
+        assert reg.inactive_values == (0xFFFFFFFF,)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "main_controller_backup1_starts",
+            "main_controller_backup1_hours",
+            "main_controller_backup2_starts",
+            "main_controller_backup2_hours",
+        ],
+    )
+    async def test_backup_counters_report_inactive_sentinel(self, client, name):
+        reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == name)
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0xFFFF, 0xFFFF]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) is INACTIVE
+
+
 class TestMainControllerServiceBurnerStarts:
     """Test the service burner-start counter in the main-controller block."""
 

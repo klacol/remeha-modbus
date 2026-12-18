@@ -177,6 +177,41 @@ MAIN_CONTROLLER_REGISTERS = [
         data_type=DataType.UINT32, access=AccessMode.READ,
         register_count=2,
     ),
+    # Legacy 2019 parameter list only. The live test installation has no
+    # backup heater and returns 0xFFFFFFFF; a community report from an
+    # installation with an active backup heater is needed to confirm these.
+    RegisterDefinition(
+        address=295, name="main_controller_backup1_starts",
+        label=_text("Backup heater 1 starts (main controller)", "Zusatzerzeuger 1 Starts (Hauptsteuerung)"),
+        description=_text("Number of starts of auxiliary heat generator 1", "Anzahl Starts Zusatzerzeuger 1"),
+        data_type=DataType.UINT32, access=AccessMode.READ,
+        register_count=2,
+        inactive_values=(0xFFFFFFFF,),
+    ),
+    RegisterDefinition(
+        address=297, name="main_controller_backup1_hours",
+        label=_text("Backup heater 1 hours (main controller)", "Zusatzerzeuger 1 Stunden (Hauptsteuerung)"),
+        description=_text("Operating hours of auxiliary heat generator 1", "Betriebsstunden Zusatzerzeuger 1"),
+        data_type=DataType.UINT32, access=AccessMode.READ,
+        register_count=2, unit="h",
+        inactive_values=(0xFFFFFFFF,),
+    ),
+    RegisterDefinition(
+        address=299, name="main_controller_backup2_starts",
+        label=_text("Backup heater 2 starts (main controller)", "Zusatzerzeuger 2 Starts (Hauptsteuerung)"),
+        description=_text("Number of starts of auxiliary heat generator 2", "Anzahl Starts Zusatzerzeuger 2"),
+        data_type=DataType.UINT32, access=AccessMode.READ,
+        register_count=2,
+        inactive_values=(0xFFFFFFFF,),
+    ),
+    RegisterDefinition(
+        address=301, name="main_controller_backup2_hours",
+        label=_text("Backup heater 2 hours (main controller)", "Zusatzerzeuger 2 Stunden (Hauptsteuerung)"),
+        description=_text("Operating hours of auxiliary heat generator 2", "Betriebsstunden Zusatzerzeuger 2"),
+        data_type=DataType.UINT32, access=AccessMode.READ,
+        register_count=2, unit="h",
+        inactive_values=(0xFFFFFFFF,),
+    ),
     RegisterDefinition(
         address=303, name="appliance_total_operating_hours",
         label=_text("Total operating hours", "Gesamtbetriebsstunden"),

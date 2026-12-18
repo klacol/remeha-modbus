@@ -103,7 +103,7 @@ Major gaps:
 - **Cascade:** not present at all (addresses 7000–7007, 7100–7146).
 - **Buffer tank:** not present at all (addresses 7500–7606).
 - **Maintenance:** error instances 2–10 (534–551) and the service burner-start counter at 516 are now mapped; address 517 is undocumented and not used.
-- **Main controller:** the service burner-start counter is now mapped at 293–294 (`UINT32`, live 45427, the same value as `service_burner_starts` at 516). Auxiliary counters 295–302 and timestamps 350–352 are still missing. Total operating hours are now mapped at 303–304 (`UINT32`, live raw `46605`).
+- **Main controller:** the service burner-start counter is now mapped at 293–294 (`UINT32`, live 45427, the same value as `service_burner_starts` at 516). The four backup-heater counters at 295–302 are provisionally mapped from the 2019 parameter list; the live gas-only installation returns `0xFFFFFFFF`, handled as `INACTIVE`. Their semantics and scaling still need confirmation from a system with an active backup heater. Timestamps 350–352 are still missing. Total operating hours are now mapped at 303–304 (`UINT32`, live raw `46605`).
 - **Appliance:** neutral band (387), cooling setpoints (407–408), power setpoint (414), internal heat demand (416–418), further counters (423–432), `cooling_forced` (503).
 - **System discovery:** number of disabled zones, heating/cooling zones, process heat, swimming pool and other zones (190, 192, 194–196).
 

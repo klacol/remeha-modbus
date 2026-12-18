@@ -17,12 +17,12 @@ python scripts/generate_sensor_docs.py
 | GTW-08 device information | `read_device_info()` | 2 | 1–11 |
 | System discovery | `read_system_discovery()`, `read_all_sensors()` | 7 | 128–200 |
 | Board information | `read_device_info()` → `board_1` … `board_n` | 5 fields per board, up to 10 boards | 129–188 |
-| Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 18 | 256–304 |
+| Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 22 | 256–304 |
 | Appliance | `read_appliance()`, `read_all_sensors()` | 26 | 384–502 |
 | Maintenance | `read_maintenance()`, `read_all_sensors()` | 26 | 512–551 |
 | Zones / circuits | `read_zone(1)` … `read_zone(12)` | 16 fields per zone, 12 zones | 640–6783 |
 
-`read_all_sensors()` reads the 77 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
+`read_all_sensors()` reads the 81 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
 
 ## Legend
 
@@ -49,6 +49,10 @@ These decoded raw values (compared before applying gain) mark a reading as inact
 
 | Register | Label | Inactive decoded raw values |
 |---|---|---|
+| `main_controller_backup1_starts` | Backup heater 1 starts (main controller) | `4294967295` |
+| `main_controller_backup1_hours` | Backup heater 1 hours (main controller) | `4294967295` |
+| `main_controller_backup2_starts` | Backup heater 2 starts (main controller) | `4294967295` |
+| `main_controller_backup2_hours` | Backup heater 2 hours (main controller) | `4294967295` |
 | `heat_pump_flow_temperature` | Heat pump flow temperature | `-1` |
 | `heat_pump_return_temperature` | Heat pump return temperature | `-1` |
 | `flow_rate` | Flow rate | `65535` |
@@ -144,6 +148,10 @@ Setpoints, actual values, status bitfields and counters of the main controller. 
 | `main_controller_burner_hours` | Burner hours (main controller) | 290 | `UINT32` | 2 | read | 1 | h | Burner hours counter |
 | `main_controller_service_burning_hours` | Burner hours since last service | 292 | `UINT16` | 1 | read | 2 | h | Burner hours since the last service |
 | `main_controller_service_burner_starts` | Service burner starts (main controller) | 293 | `UINT32` | 2 | read | 1 | – | Heat generator starts since the last service |
+| `main_controller_backup1_starts` | Backup heater 1 starts (main controller) | 295 | `UINT32` | 2 | read | 1 | – | Number of starts of auxiliary heat generator 1 |
+| `main_controller_backup1_hours` | Backup heater 1 hours (main controller) | 297 | `UINT32` | 2 | read | 1 | h | Operating hours of auxiliary heat generator 1 |
+| `main_controller_backup2_starts` | Backup heater 2 starts (main controller) | 299 | `UINT32` | 2 | read | 1 | – | Number of starts of auxiliary heat generator 2 |
+| `main_controller_backup2_hours` | Backup heater 2 hours (main controller) | 301 | `UINT32` | 2 | read | 1 | h | Operating hours of auxiliary heat generator 2 |
 | `appliance_total_operating_hours` | Total operating hours | 303 | `UINT32` | 2 | read | 1 | h | Total operating hours of the appliance |
 
 **Enumeration values**
@@ -688,4 +696,5 @@ These points affect the interpretation of the tabulated values. Details are in [
 
 - **`appliance_error` / `current_error_1`–`current_error_10`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”. Raw value `0xFFFE` (“device not available”) returns `DEVICE_NOT_AVAILABLE`; all other values are device-specific error codes.
 - **`error_priority_1`–`error_priority_10`:** raw value `255` is mapped to `no_error` (en: “No error”, de: “Kein Fehler”). The original 2019 parameter list documents this value explicitly; the 2023 manual's error-priority table lists only 0, 3 and 6.
+- **`main_controller_backup1_*` / `main_controller_backup2_*`:** these four counters come only from the 2019 parameter list and are not yet confirmed on a system with an installed backup heater. The gas-only live installation returns `0xFFFFFFFF`, handled as `INACTIVE`. Community feedback from an installation with an active auxiliary heater is requested.
 - **INT8 (latent):** the decoder handles negative INT8 values incorrectly (e.g. 0xFF → 255 instead of −1). No register currently uses this type.
