@@ -53,6 +53,13 @@ def _make_register(**kwargs):
     return RegisterDefinition(**kwargs)
 
 
+def _make_response(*registers):
+    response = MagicMock()
+    response.isError.return_value = False
+    response.registers = list(registers)
+    return response
+
+
 @pytest.fixture
 def client():
     """Create a RemehaModbusClient with mocked transport."""
@@ -62,7 +69,9 @@ def client():
         mock_instance.connect = AsyncMock(return_value=True)
         mock_instance.close = MagicMock()
         mock_cls.return_value = mock_instance
-        c = RemehaModbusClient(host="192.168.1.100", port=502, slave_id=1)
+        c = RemehaModbusClient(
+            host="192.168.1.100", port=502, slave_id=1, read_retry_delay=0
+        )
         c._client = mock_instance
         yield c
 
@@ -281,6 +290,137 @@ class TestClientReadRegister:
         )
         result = await client.read_register(reg)
         assert result == 1.8
+
+
+class TestSemanticReadRetries:
+    """Retry only semantically invalid enum or bitfield responses."""
+
+    @pytest.mark.asyncio
+    async def test_short_response_is_reread(self, client):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "main_controller_burner_starts"
+        )
+        client._client.read_holding_registers = AsyncMock(
+            side_effect=[
+                _make_response(0x0001),
+                _make_response(0x0000, 0x2710),
+            ]
+        )
+
+        assert await client.read_register(reg) == 10000
+        assert client._client.read_holding_registers.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_too_long_response_is_reread(self, client):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "main_controller_burner_starts"
+        )
+        client._client.read_holding_registers = AsyncMock(
+            side_effect=[
+                _make_response(0x0001, 0x0002, 0x0003),
+                _make_response(0x0000, 0x2710),
+            ]
+        )
+
+        assert await client.read_register(reg) == 10000
+        assert client._client.read_holding_registers.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_persistently_wrong_length_raises_connection_error(self, client):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "main_controller_burner_starts"
+        )
+        client._client.read_holding_registers = AsyncMock(
+            return_value=_make_response(0x0001)
+        )
+
+        with pytest.raises(ConnectionError, match="expected 2 register"):
+            await client.read_register(reg)
+        assert client._client.read_holding_registers.await_count == 3
+
+    @pytest.mark.asyncio
+    async def test_invalid_enum_value_is_reread(self, client):
+        reg = next(r for r in get_zone_registers(2) if r.name == "zone2_heating_demand")
+        client._client.read_holding_registers = AsyncMock(
+            side_effect=[_make_response(82), _make_response(1)]
+        )
+
+        assert await client.read_register(reg) == "on"
+        assert client._client.read_holding_registers.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_persistently_invalid_enum_returns_unknown_after_all_attempts(self, client):
+        reg = next(r for r in get_zone_registers(2) if r.name == "zone2_heating_demand")
+        client._client.read_holding_registers = AsyncMock(
+            return_value=_make_response(82)
+        )
+
+        assert await client.read_register(reg) == "unknown(82)"
+        assert client._client.read_holding_registers.await_count == 3
+
+    @pytest.mark.asyncio
+    async def test_invalid_bitfield_value_is_reread(self, client):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
+        )
+        client._client.read_holding_registers = AsyncMock(
+            side_effect=[_make_response(5490), _make_response(33)]
+        )
+
+        assert await client.read_register(reg) == 33
+        assert client._client.read_holding_registers.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_persistently_invalid_bitfield_returns_raw_after_all_attempts(self, client):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
+        )
+        client._client.read_holding_registers = AsyncMock(
+            return_value=_make_response(5490)
+        )
+
+        assert await client.read_register(reg) == 5490
+        assert client._client.read_holding_registers.await_count == 3
+
+    @pytest.mark.asyncio
+    async def test_valid_value_is_read_once(self, client):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
+        )
+        client._client.read_holding_registers = AsyncMock(
+            return_value=_make_response(33)
+        )
+
+        assert await client.read_register(reg) == 33
+        assert client._client.read_holding_registers.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_inactive_value_is_not_treated_as_semantic_error(self, client):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "cooling_enabled")
+        client._client.read_holding_registers = AsyncMock(
+            return_value=_make_response(0xFF)
+        )
+
+        assert await client.read_register(reg) is INACTIVE
+        assert client._client.read_holding_registers.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_attempts_can_be_limited(self, client):
+        client.read_attempts = 1
+        reg = next(r for r in get_zone_registers(2) if r.name == "zone2_heating_demand")
+        client._client.read_holding_registers = AsyncMock(
+            return_value=_make_response(82)
+        )
+
+        assert await client.read_register(reg) == "unknown(82)"
+        assert client._client.read_holding_registers.await_count == 1
+
+    def test_read_retry_options_are_validated(self):
+        with patch("remeha_modbus.client.AsyncModbusTcpClient"):
+            with pytest.raises(ValueError, match="read_attempts"):
+                RemehaModbusClient("host", read_attempts=0)
+            with pytest.raises(ValueError, match="read_retry_delay"):
+                RemehaModbusClient("host", read_retry_delay=-1)
 
 
 class TestClientWriteRegister:

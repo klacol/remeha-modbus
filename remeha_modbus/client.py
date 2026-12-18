@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Modbus TCP client for Remeha GTW-08 gateway."""
 
+import asyncio
+import logging
+
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
@@ -21,6 +24,10 @@ from .registers import (
 
 DEFAULT_PORT = 502
 DEFAULT_DEVICE_ID = 100  # GTW-08 default rotary switch position
+DEFAULT_READ_ATTEMPTS = 3
+DEFAULT_READ_RETRY_DELAY = 0.2
+
+logger = logging.getLogger(__name__)
 
 
 class _NotSupported:
@@ -53,17 +60,35 @@ DEVICE_NOT_AVAILABLE = _DeviceNotAvailable()
 class RemehaModbusClient:
     """Client to communicate with a Remeha heating system via Modbus TCP (GTW-08)."""
 
-    def __init__(self, host: str, port: int = DEFAULT_PORT, slave_id: int = DEFAULT_DEVICE_ID):
+    def __init__(
+        self,
+        host: str,
+        port: int = DEFAULT_PORT,
+        slave_id: int = DEFAULT_DEVICE_ID,
+        read_attempts: int = DEFAULT_READ_ATTEMPTS,
+        read_retry_delay: float = DEFAULT_READ_RETRY_DELAY,
+    ):
         """Initialize the client.
 
         Args:
             host: IP address or hostname of the GTW-08 gateway.
             port: Modbus TCP port (default 502).
             slave_id: Modbus device address (set via GTW-08 rotary switch).
+            read_attempts: Attempts for responses with a wrong register count
+                or values that violate the register's enum or bitfield
+                definition (default 3).
+            read_retry_delay: Seconds to wait before re-reading an invalid
+                response (default 0.2).
         """
+        if read_attempts < 1:
+            raise ValueError("read_attempts must be at least 1")
+        if read_retry_delay < 0:
+            raise ValueError("read_retry_delay must not be negative")
         self.host = host
         self.port = port
         self.device_id = slave_id
+        self.read_attempts = read_attempts
+        self.read_retry_delay = read_retry_delay
         self._client = AsyncModbusTcpClient(host=host, port=port)
 
     async def connect(self) -> bool:
@@ -85,50 +110,112 @@ class RemehaModbusClient:
         Returns None if the value is the 'invalid' sentinel for its data type.
         Enum values are returned as stable technical names (e.g. ``"both"``),
         independent of the display language.
+
+        A response with an unexpected register count, a response that decodes
+        to an undefined enum value, or one that sets undefined bitfield flags
+        is re-read up to ``read_attempts`` times. A wrong response length is
+        raised as ``ConnectionError`` after the last attempt. For semantic
+        value errors the last decoded value is returned after the last
+        attempt. Transport errors are not retried here; pymodbus handles its
+        own transport retries.
         """
-        try:
-            result = await self._client.read_holding_registers(
-                address=register.address,
-                count=register.register_count,
-                device_id=self.device_id,
-            )
-        except ModbusException as e:
-            raise ConnectionError(f"Modbus read failed at address {register.address}: {e}") from e
+        for attempt in range(1, self.read_attempts + 1):
+            try:
+                result = await self._client.read_holding_registers(
+                    address=register.address,
+                    count=register.register_count,
+                    device_id=self.device_id,
+                )
+            except ModbusException as e:
+                raise ConnectionError(
+                    f"Modbus read failed at address {register.address}: {e}"
+                ) from e
 
-        if result.isError():
-            raise ConnectionError(f"Modbus error response for address {register.address}: {result}")
+            if result.isError():
+                raise ConnectionError(
+                    f"Modbus error response for address {register.address}: {result}"
+                )
 
-        raw_value = self._decode_registers(result.registers, register)
+            if len(result.registers) != register.register_count:
+                message = (
+                    f"Unexpected response length for {register.name} at address "
+                    f"{register.address}: expected {register.register_count} "
+                    f"register(s), got {len(result.registers)}"
+                )
+                if attempt < self.read_attempts:
+                    logger.debug(
+                        "%s (attempt %d/%d); retrying",
+                        message,
+                        attempt,
+                        self.read_attempts,
+                    )
+                    await asyncio.sleep(self.read_retry_delay)
+                    continue
+                raise ConnectionError(message)
 
+            raw_value = self._decode_registers(result.registers, register)
+            value, semantic_valid = self._decode_register_value(register, raw_value)
+            if semantic_valid:
+                return value
+
+            if attempt < self.read_attempts:
+                logger.debug(
+                    "Semantically invalid value %r for %s (attempt %d/%d); retrying",
+                    value,
+                    register.name,
+                    attempt,
+                    self.read_attempts,
+                )
+                await asyncio.sleep(self.read_retry_delay)
+
+        logger.warning(
+            "Semantically invalid value %r for %s after %d attempts",
+            value,
+            register.name,
+            self.read_attempts,
+        )
+        return value
+
+    def _decode_register_value(
+        self,
+        register: RegisterDefinition,
+        raw_value: int | str,
+    ) -> tuple[object, bool]:
+        """Decode one raw value and report whether it satisfies its definition."""
         # Explicitly defined enum values take precedence over the generic
         # invalid-value sentinel (e.g. 0xFF means "no error" for some enums).
         if register.data_type == DataType.ENUM8 and register.enum_values:
             enum_name = register.enum_name_for(raw_value)
             if enum_name is not None:
-                return enum_name
+                return enum_name, True
 
         # Register-specific inactive values (e.g. -1 for absent heat pump sensors)
         if raw_value in register.inactive_values:
-            return INACTIVE
+            return INACTIVE, True
 
         # Device-specific unavailability (e.g. 0xFFFE in an error-code register)
         if raw_value in register.device_not_available_values:
-            return DEVICE_NOT_AVAILABLE
+            return DEVICE_NOT_AVAILABLE, True
 
         # Check for invalid sentinel value
         invalid = INVALID_VALUES.get(register.data_type)
         if invalid is not None and raw_value == invalid:
-            return None
+            return None, True
+
+        if isinstance(raw_value, int) and register.bit_definitions:
+            defined_bits = sum(1 << bit for bit in register.bit_definitions)
+            if raw_value & ~defined_bits:
+                return raw_value, False
 
         # Apply gain/scaling
         if register.gain != 1.0 and isinstance(raw_value, (int, float)):
-            return round(raw_value * register.gain, 4)
+            return round(raw_value * register.gain, 4), True
 
         # Resolve enum
         if register.data_type == DataType.ENUM8 and register.enum_values:
-            return f"unknown({raw_value})"
+            return f"unknown({raw_value})", False
 
-        return raw_value
+        return raw_value, True
 
     async def write_register(
         self,

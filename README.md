@@ -118,6 +118,20 @@ print(decode_bitfield(status, 1))         # flame
 print(decode_bitfield(status, 1, "de"))   # Flamme
 ```
 
+## Read validation and retries
+
+After a successful Modbus response, `read_register()` checks that it contains the expected number of registers and validates the decoded value against the register definition. A wrong response length, an ENUM8 value outside its `enum_values` table, or a bitfield with undefined bits set is treated as an error and read again. The number of attempts and the pause between them are configurable:
+
+```python
+client = RemehaModbusClient(
+    host="192.168.1.100",
+    read_attempts=3,       # total attempts for invalid responses
+    read_retry_delay=0.2,  # seconds between attempts
+)
+```
+
+If all attempts return a wrong response length, a `ConnectionError` is raised. If all attempts remain semantically invalid, the last decoded value is returned (for example `unknown(82)`). Inactive/invalid sentinel values are not retried. This check cannot detect a plausible but wrong numeric value; transport-level retries are handled by pymodbus.
+
 ## Testing
 
 ```bash

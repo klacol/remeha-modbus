@@ -280,6 +280,13 @@ def render_registers_markdown(language: str = "en") -> str:
         "each affected register; `read_all_sensors()` instead returns `None` on a "
         "`ConnectionError`. A Modbus-reported error (e.g. invalid address) is not "
         "distinguished from a communication error.",
+        "- **Read validation and retries:** a response with a register count other "
+        "than `register.register_count` is re-read up to `read_attempts` times "
+        "(default 3, with `read_retry_delay` between attempts); after the last "
+        "attempt a `ConnectionError` is raised. An ENUM8 value outside its enum "
+        "table or a bitfield with undefined bits set is likewise re-read, but after "
+        "the last attempt the last decoded value is returned. Plausible but wrong "
+        "values cannot be detected from a single response.",
         "",
     ]
 

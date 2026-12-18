@@ -40,6 +40,7 @@ python scripts/generate_sensor_docs.py
 - **ENUM8 registers with an enum table** return the stable technical enum name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the localized display label. Unknown raw values return `unknown(<value>)`. ENUM8 registers without a table return the integer.
 - **Bitfields** are not automatically split into text; `read_register()` returns the raw value, `decode_bitfield(register, value)` returns the active stable flag names as a comma-separated string. Pass `language=` to get the localized labels. Undefined bits appear as `Bit<n>`; if no bit is set, `decode_bitfield` returns an empty string.
 - **Read errors**: group functions store the `NOT_SUPPORTED` sentinel for each affected register; `read_all_sensors()` instead returns `None` on a `ConnectionError`. A Modbus-reported error (e.g. invalid address) is not distinguished from a communication error.
+- **Read validation and retries:** a response with a register count other than `register.register_count` is re-read up to `read_attempts` times (default 3, with `read_retry_delay` between attempts); after the last attempt a `ConnectionError` is raised. An ENUM8 value outside its enum table or a bitfield with undefined bits set is likewise re-read, but after the last attempt the last decoded value is returned. Plausible but wrong values cannot be detected from a single response.
 
 
 ### Register-specific inactive values
