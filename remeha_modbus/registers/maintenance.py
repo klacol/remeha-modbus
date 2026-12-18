@@ -4,6 +4,39 @@
 from .models import AccessMode, DataType, RegisterDefinition, _enum, _text
 
 
+def _error_instance_registers(instance: int) -> tuple[RegisterDefinition, RegisterDefinition]:
+    """Return the error-code and error-priority registers of one instance."""
+    code_address = 532 + (instance - 1) * 2
+    code = RegisterDefinition(
+        address=code_address, name=f"current_error_{instance}",
+        label=_text(f"Current error {instance}", f"Fehlercode {instance}"),
+        description=_text(
+            f"Error code of instance {instance}",
+            f"Fehlercode Instanz {instance}",
+        ),
+        data_type=DataType.UINT16, access=AccessMode.READ,
+        device_not_available_values=(0xFFFE,),
+    )
+    priority = RegisterDefinition(
+        address=code_address + 1, name=f"error_priority_{instance}",
+        label=_text(f"Error priority {instance}", f"Fehlerstufe {instance}"),
+        description=_text(
+            f"Error priority of instance {instance}",
+            f"Fehlerstufe Instanz {instance}",
+        ),
+        data_type=DataType.ENUM8, access=AccessMode.READ,
+        enum_values={
+            0: _enum("lockout", "Lockout", "Verriegelung"),
+            3: _enum("blocking", "Blocking", "Sperrung"),
+            6: _enum("warning", "Warning", "Warnung"),
+            # Documented in the 2019 parameter list and observed live; the 2023
+            # manual's error-priority table lists only 0, 3 and 6.
+            255: _enum("no_error", "No error", "Kein Fehler"),
+        },
+    )
+    return code, priority
+
+
 MAINTENANCE_REGISTERS = [
     RegisterDefinition(
         address=512, name="service_required",
@@ -54,24 +87,7 @@ MAINTENANCE_REGISTERS = [
             1: _enum("error_present", "Yes", "Ja"),
         },
     ),
-    RegisterDefinition(
-        address=532, name="current_error_1",
-        label=_text("Current error 1", "Fehlercode 1"),
-        description=_text("Error code of instance 1", "Fehlercode Instanz 1"),
-        data_type=DataType.UINT16, access=AccessMode.READ,
-        device_not_available_values=(0xFFFE,),
-    ),
-    RegisterDefinition(
-        address=533, name="error_priority_1",
-        label=_text("Error priority 1", "Fehlerstufe 1"),
-        description=_text("Error priority of instance 1", "Fehlerstufe Instanz 1"),
-        data_type=DataType.ENUM8, access=AccessMode.READ,
-        enum_values={
-            0: _enum("lockout", "Lockout", "Verriegelung"),
-            3: _enum("blocking", "Blocking", "Sperrung"),
-            6: _enum("warning", "Warning", "Warnung"),
-            # 255 = no error: observed on the device; the parameter list omits it here.
-            255: _enum("no_error", "No error", "Kein Fehler"),
-        },
-    ),
 ]
+
+for _instance in range(1, 11):
+    MAINTENANCE_REGISTERS.extend(_error_instance_registers(_instance))

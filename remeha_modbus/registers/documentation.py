@@ -448,15 +448,16 @@ def render_registers_markdown(language: str = "en") -> str:
             "These points affect the interpretation of the tabulated values. Details "
             "are in [analysis.md](analysis.md).",
             "",
-            "- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the "
-            "documented invalid UINT16 sentinel and is returned as `None`; for these "
-            "error-code registers it means “no error code”. Raw value `0xFFFE` "
-            "(“device not available”) returns `DEVICE_NOT_AVAILABLE`; all other "
-            "values are device-specific error codes.",
-            "- **`error_priority_1`:** raw value `255` is mapped to `no_error` "
-            "(en: “No error”, de: “Kein Fehler”) based on device behaviour observed "
-            "during live testing; the GTW-08 parameter list only documents values "
-            "0, 3 and 6 for this register.",
+            "- **`appliance_error` / `current_error_1`–`current_error_10`:** raw "
+            "value `0xFFFF` is the documented invalid UINT16 sentinel and is "
+            "returned as `None`; for these error-code registers it means “no error "
+            "code”. Raw value `0xFFFE` (“device not available”) returns "
+            "`DEVICE_NOT_AVAILABLE`; all other values are device-specific error "
+            "codes.",
+            "- **`error_priority_1`–`error_priority_10`:** raw value `255` is mapped "
+            "to `no_error` (en: “No error”, de: “Kein Fehler”). The original 2019 "
+            "parameter list documents this value explicitly; the 2023 manual's "
+            "error-priority table lists only 0, 3 and 6.",
             "- **INT8 (latent):** the decoder handles negative INT8 values "
             "incorrectly (e.g. 0xFF → 255 instead of −1). No register currently "
             "uses this type.",

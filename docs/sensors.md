@@ -19,10 +19,10 @@ python scripts/generate_sensor_docs.py
 | Board information | `read_device_info()` → `board_1` … `board_n` | 5 fields per board, up to 10 boards | 129–188 |
 | Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | 16 | 256–292 |
 | Appliance | `read_appliance()`, `read_all_sensors()` | 26 | 384–502 |
-| Maintenance | `read_maintenance()`, `read_all_sensors()` | 7 | 512–533 |
+| Maintenance | `read_maintenance()`, `read_all_sensors()` | 25 | 512–551 |
 | Zones / circuits | `read_zone(1)` … `read_zone(12)` | 16 fields per zone, 12 zones | 640–6783 |
 
-`read_all_sensors()` reads the 56 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
+`read_all_sensors()` reads the 74 registers from system discovery, main controller, appliance and maintenance. Device information, board information and zones are not part of `ALL_REGISTERS` and are read through the respective functions.
 
 ## Legend
 
@@ -64,6 +64,15 @@ These decoded raw values mark a reading as device not available and return the `
 |---|---|---|
 | `appliance_error` | Appliance error | `65534` |
 | `current_error_1` | Current error 1 | `65534` |
+| `current_error_2` | Current error 2 | `65534` |
+| `current_error_3` | Current error 3 | `65534` |
+| `current_error_4` | Current error 4 | `65534` |
+| `current_error_5` | Current error 5 | `65534` |
+| `current_error_6` | Current error 6 | `65534` |
+| `current_error_7` | Current error 7 | `65534` |
+| `current_error_8` | Current error 8 | `65534` |
+| `current_error_9` | Current error 9 | `65534` |
+| `current_error_10` | Current error 10 | `65534` |
 
 
 ## GTW-08 device information
@@ -428,6 +437,24 @@ Maintenance status, service counters and the first error instance. Part of `read
 | `appliance_on_error` | Appliance error present | 531 | `ENUM8` | 1 | read | 1 | – | Indicates whether an appliance error is present |
 | `current_error_1` | Current error 1 | 532 | `UINT16` | 1 | read | 1 | – | Error code of instance 1 |
 | `error_priority_1` | Error priority 1 | 533 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 1 |
+| `current_error_2` | Current error 2 | 534 | `UINT16` | 1 | read | 1 | – | Error code of instance 2 |
+| `error_priority_2` | Error priority 2 | 535 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 2 |
+| `current_error_3` | Current error 3 | 536 | `UINT16` | 1 | read | 1 | – | Error code of instance 3 |
+| `error_priority_3` | Error priority 3 | 537 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 3 |
+| `current_error_4` | Current error 4 | 538 | `UINT16` | 1 | read | 1 | – | Error code of instance 4 |
+| `error_priority_4` | Error priority 4 | 539 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 4 |
+| `current_error_5` | Current error 5 | 540 | `UINT16` | 1 | read | 1 | – | Error code of instance 5 |
+| `error_priority_5` | Error priority 5 | 541 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 5 |
+| `current_error_6` | Current error 6 | 542 | `UINT16` | 1 | read | 1 | – | Error code of instance 6 |
+| `error_priority_6` | Error priority 6 | 543 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 6 |
+| `current_error_7` | Current error 7 | 544 | `UINT16` | 1 | read | 1 | – | Error code of instance 7 |
+| `error_priority_7` | Error priority 7 | 545 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 7 |
+| `current_error_8` | Current error 8 | 546 | `UINT16` | 1 | read | 1 | – | Error code of instance 8 |
+| `error_priority_8` | Error priority 8 | 547 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 8 |
+| `current_error_9` | Current error 9 | 548 | `UINT16` | 1 | read | 1 | – | Error code of instance 9 |
+| `error_priority_9` | Error priority 9 | 549 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 9 |
+| `current_error_10` | Current error 10 | 550 | `UINT16` | 1 | read | 1 | – | Error code of instance 10 |
+| `error_priority_10` | Error priority 10 | 551 | `ENUM8` | 1 | read | 1 | – | Error priority of instance 10 |
 
 **Enumeration values**
 
@@ -457,6 +484,87 @@ Maintenance status, service counters and the first error instance. Part of `read
 | 1 | `error_present` | Yes | Ja |
 
 `error_priority_1`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_2`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_3`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_4`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_5`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_6`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_7`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_8`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_9`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `lockout` | Lockout | Verriegelung |
+| 3 | `blocking` | Blocking | Sperrung |
+| 6 | `warning` | Warning | Warnung |
+| 255 | `no_error` | No error | Kein Fehler |
+
+`error_priority_10`
 
 | Value | Technical name | Label (en) | Label (de) |
 |---:|---|---|---|
@@ -575,6 +683,6 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 
 These points affect the interpretation of the tabulated values. Details are in [analysis.md](analysis.md).
 
-- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”. Raw value `0xFFFE` (“device not available”) returns `DEVICE_NOT_AVAILABLE`; all other values are device-specific error codes.
-- **`error_priority_1`:** raw value `255` is mapped to `no_error` (en: “No error”, de: “Kein Fehler”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 0, 3 and 6 for this register.
+- **`appliance_error` / `current_error_1`–`current_error_10`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”. Raw value `0xFFFE` (“device not available”) returns `DEVICE_NOT_AVAILABLE`; all other values are device-specific error codes.
+- **`error_priority_1`–`error_priority_10`:** raw value `255` is mapped to `no_error` (en: “No error”, de: “Kein Fehler”). The original 2019 parameter list documents this value explicitly; the 2023 manual's error-priority table lists only 0, 3 and 6.
 - **INT8 (latent):** the decoder handles negative INT8 values incorrectly (e.g. 0xFF → 255 instead of −1). No register currently uses this type.

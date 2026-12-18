@@ -1255,3 +1255,26 @@ class TestDeviceNotAvailableValues:
                 access=AccessMode.READ,
                 device_not_available_values=[0xFFFE],
             )
+
+
+class TestMaintenanceErrorInstances:
+    """Coverage for all ten error-code instances."""
+
+    @pytest.mark.parametrize("instance", range(1, 11))
+    def test_error_instance_addresses_and_types(self, instance):
+        by_name = {r.name: r for r in MAINTENANCE_REGISTERS}
+        code = by_name[f"current_error_{instance}"]
+        priority = by_name[f"error_priority_{instance}"]
+        expected_address = 532 + (instance - 1) * 2
+
+        assert code.address == expected_address
+        assert priority.address == expected_address + 1
+        assert code.data_type == DataType.UINT16
+        assert priority.data_type == DataType.ENUM8
+        assert code.device_not_available_values == (0xFFFE,)
+        assert priority.enum_name_for(0) == "lockout"
+        assert priority.enum_name_for(3) == "blocking"
+        assert priority.enum_name_for(6) == "warning"
+        assert priority.enum_name_for(255) == "no_error"
+        assert code.label_for("de") == f"Fehlercode {instance}"
+        assert priority.label_for("en") == f"Error priority {instance}"
