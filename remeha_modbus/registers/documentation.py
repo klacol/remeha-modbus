@@ -397,8 +397,10 @@ def render_registers_markdown(language: str = "en") -> str:
             "- **`appliance_error`:** `0xFFFF` means “no error” according to its "
             "description, but is treated as an invalid UINT16 value and returned "
             "as `None`.",
-            "- **`service_notification`:** no label is defined for raw value `0` "
-            "(returned as `unknown(0)`). The enum table only contains 1–4.",
+            "- **`service_notification`:** raw value `0` is mapped to `none` "
+            "(en: “No notification”, de: “Keine Meldung”) based on device behaviour "
+            "observed during live testing; the GTW-08 parameter list only documents "
+            "values 1–4 (A, B, C, custom).",
             "- **`appliance_status`, `appliance_sub_status`:** no enum table is "
             "implemented for these ENUM8 registers; they return the numeric codes.",
             "- **INT8 (latent):** the decoder handles negative INT8 values "

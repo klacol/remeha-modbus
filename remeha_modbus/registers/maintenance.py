@@ -21,6 +21,8 @@ MAINTENANCE_REGISTERS = [
         description=_text("Current or upcoming maintenance notification", "Aktuelle oder bevorstehende Wartungsmeldung"),
         data_type=DataType.ENUM8, access=AccessMode.READ,
         enum_values={
+            # 0 = no notification: observed on the device, but not listed in the parameter list.
+            0: _enum("none", "No notification", "Keine Meldung"),
             1: _enum("a", "A", "A"),
             2: _enum("b", "B", "B"),
             3: _enum("c", "C", "C"),

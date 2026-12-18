@@ -294,6 +294,7 @@ Maintenance status, service counters and the first error instance. Part of `read
 
 | Value | Technical name | Label (en) | Label (de) |
 |---:|---|---|---|
+| 0 | `none` | No notification | Keine Meldung |
 | 1 | `a` | A | A |
 | 2 | `b` | B | B |
 | 3 | `c` | C | C |
@@ -377,6 +378,6 @@ These points affect the interpretation of the tabulated values. Details are in [
 
 - **`appliance_error_priority`:** `255 = No error` (German: `Kein Fehler`) is defined as an enum value, but is currently caught by the ENUM8 invalid sentinel and returned as `None`. `error_priority_1` and `current_error_1` also return `None` in the error-free state (raw value 255 and 65535 respectively).
 - **`appliance_error`:** `0xFFFF` means “no error” according to its description, but is treated as an invalid UINT16 value and returned as `None`.
-- **`service_notification`:** no label is defined for raw value `0` (returned as `unknown(0)`). The enum table only contains 1–4.
+- **`service_notification`:** raw value `0` is mapped to `none` (en: “No notification”, de: “Keine Meldung”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 1–4 (A, B, C, custom).
 - **`appliance_status`, `appliance_sub_status`:** no enum table is implemented for these ENUM8 registers; they return the numeric codes.
 - **INT8 (latent):** the decoder handles negative INT8 values incorrectly (e.g. 0xFF → 255 instead of −1). No register currently uses this type.

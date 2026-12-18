@@ -482,6 +482,15 @@ class TestEnumDefinitions:
         assert reg.enum_name_for(99) is None
         assert reg.enum_value_for_name("unknown") is None
 
+    def test_service_notification_zero_is_no_notification(self):
+        reg = next(
+            r for r in MAINTENANCE_REGISTERS if r.name == "service_notification"
+        )
+        assert reg.enum_name_for(0) == "none"
+        assert reg.enum_label_for(0, "en") == "No notification"
+        assert reg.enum_label_for(0, "de") == "Keine Meldung"
+        assert reg.enum_value_for_name("none") == 0
+
     @pytest.mark.asyncio
     async def test_read_register_returns_technical_enum_name(self, client):
         mock_response = MagicMock()
