@@ -128,7 +128,7 @@ APPLIANCE_REGISTERS = [
         label=_text("Actual power (appliance)", "Ist-Leistung (Gerät)"),
         description=_text("Actually generated relative power", "Tatsächlich erzeugte relative Leistung"),
         data_type=DataType.UINT16, access=AccessMode.READ,
-        gain=0.1, unit="%",
+        gain=1.0, unit="%",
     ),
     RegisterDefinition(
         address=415, name="ionisation_current",

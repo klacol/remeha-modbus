@@ -702,3 +702,22 @@ class TestZoneRoomSetpointScaling:
         )
         assert flow_setpoint.gain == 0.01
         assert dhw_comfort.gain == 0.01
+
+
+class TestAppliancePowerScaling:
+    """Regression tests for the relative appliance power scaling."""
+
+    @pytest.mark.asyncio
+    async def test_appliance_power_actual_is_integer_percent(self, client):
+        reg = next(
+            r for r in APPLIANCE_REGISTERS if r.name == "appliance_power_actual"
+        )
+        assert reg.gain == 1.0
+        assert reg.unit == "%"
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [48]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == 48

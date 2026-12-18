@@ -214,7 +214,7 @@ Temperatures, pressure, flow, power, status, counters and enable flags of the ap
 | `flow_rate` | Flow rate | 410 | `UINT16` | 1 | read | 0.01 | l/min | Flow rate |
 | `appliance_status` | Appliance status | 411 | `ENUM8` | 1 | read | 1 | – | Appliance status |
 | `appliance_sub_status` | Appliance sub-status | 412 | `ENUM8` | 1 | read | 1 | – | Appliance sub-status |
-| `appliance_power_actual` | Actual power (appliance) | 413 | `UINT16` | 1 | read | 0.1 | % | Actually generated relative power |
+| `appliance_power_actual` | Actual power (appliance) | 413 | `UINT16` | 1 | read | 1 | % | Actually generated relative power |
 | `ionisation_current` | Ionisation current | 415 | `UINT8` | 1 | read | 1 | µA | Measured flame (ionisation) current |
 | `appliance_burner_starts` | Burner starts (appliance) | 419 | `UINT32` | 2 | read | 1 | – | Burner start counter |
 | `appliance_burner_hours` | Burner hours (appliance) | 421 | `UINT32` | 2 | read | 1 | h | Burner hours counter |
