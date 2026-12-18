@@ -32,6 +32,15 @@ class _NotSupported:
 NOT_SUPPORTED = _NotSupported()
 
 
+class _Inactive:
+    """Sentinel indicating a register is inactive for the current device state."""
+    def __repr__(self):
+        return "INACTIVE"
+
+
+INACTIVE = _Inactive()
+
+
 class RemehaModbusClient:
     """Client to communicate with a Remeha heating system via Modbus TCP (GTW-08)."""
 
@@ -89,11 +98,13 @@ class RemehaModbusClient:
             if enum_name is not None:
                 return enum_name
 
+        # Register-specific inactive values (e.g. -1 for absent heat pump sensors)
+        if raw_value in register.inactive_values:
+            return INACTIVE
+
         # Check for invalid sentinel value
         invalid = INVALID_VALUES.get(register.data_type)
-        if raw_value in register.inactive_values or (
-            invalid is not None and raw_value == invalid
-        ):
+        if invalid is not None and raw_value == invalid:
             return None
 
         # Apply gain/scaling

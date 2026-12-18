@@ -4,6 +4,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from remeha_modbus import INACTIVE
 from remeha_modbus.client import RemehaModbusClient
 from remeha_modbus.registers import (
     ALL_REGISTERS,
@@ -522,6 +523,40 @@ class TestEnumDefinitions:
         assert reg.enum_label_for(255, "de") == "Kein Fehler"
         assert reg.enum_value_for_name("no_error") == 255
 
+    def test_appliance_status_codes(self):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "appliance_status")
+        assert set(reg.enum_values) == {
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+            15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 200, 254,
+        }
+        assert reg.enum_name_for(3) == "generator_ch"
+        assert reg.enum_label_for(3, "en") == "Generator CH"
+        assert reg.enum_label_for(3, "de") == "Erzeuger HZG"
+        assert reg.enum_name_for(8) == "controlled_stop"
+        assert reg.enum_label_for(8, "en") == "Controlled Stop"
+        assert reg.enum_label_for(8, "de") == "Regelabschaltung"
+        assert reg.enum_name_for(254) == "unknown"
+        assert reg.enum_name_for(14) is None
+
+    def test_appliance_sub_status_codes(self):
+        reg = next(
+            r for r in APPLIANCE_REGISTERS if r.name == "appliance_sub_status"
+        )
+        assert len(reg.enum_values) == 89
+        assert reg.enum_name_for(1) == "anti_cycling"
+        assert reg.enum_label_for(1, "en") == "AntiCycling"
+        assert reg.enum_label_for(1, "de") == "Pausenzeit"
+        assert reg.enum_name_for(2) == "close_hydraulic_valve"
+        assert reg.enum_name_for(3) == "close_pump"
+        assert reg.enum_name_for(30) == "normal_int_setpoint"
+        assert reg.enum_label_for(30, "en") == "Normal Int.Setpoint"
+        assert reg.enum_label_for(30, "de") == "Interner Sollwert"
+        assert reg.enum_name_for(37) == "stabilization_time"
+        assert reg.enum_label_for(37, "de") == "Stabilisierungszeit"
+        assert reg.enum_name_for(254) == "state_unknown"
+        assert reg.enum_name_for(255) == "su_out_of_resets_wait_1hr"
+        assert reg.enum_name_for(5) is None
+
     @pytest.mark.asyncio
     async def test_read_register_returns_technical_enum_name(self, client):
         mock_response = MagicMock()
@@ -740,7 +775,19 @@ class TestRegisterSpecificInactiveValues:
         mock_response.registers = [0xFFFF]  # decodes to -1 for INT16
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        assert await client.read_register(reg) is None
+        assert await client.read_register(reg) is INACTIVE
+
+    @pytest.mark.asyncio
+    async def test_flow_rate_treats_uint16_max_as_inactive(self, client):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "flow_rate")
+        assert reg.inactive_values == (0xFFFF,)
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0xFFFF]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) is INACTIVE
 
     @pytest.mark.asyncio
     async def test_minus_one_remains_valid_for_outside_temperature(self, client):

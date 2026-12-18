@@ -36,7 +36,7 @@ python scripts/generate_sensor_docs.py
 
 ### Return values and special values
 
-- **Invalid measurements** are returned as `None` by `read_register()`. For the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` (65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. Registers can declare additional inactive decoded raw values in `RegisterDefinition.inactive_values`.
+- **Invalid measurements** are returned as `None` by `read_register()`. For the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` (65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. Registers can declare additional inactive decoded raw values in `RegisterDefinition.inactive_values`; those return the `INACTIVE` sentinel.
 - **ENUM8 registers with an enum table** return the stable technical enum name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the localized display label. Unknown raw values return `unknown(<value>)`. ENUM8 registers without a table return the integer.
 - **Bitfields** are not automatically split into text; `read_register()` returns the raw value, `decode_bitfield(register, value)` returns the active stable flag names as a comma-separated string. Pass `language=` to get the localized labels. Undefined bits appear as `Bit<n>`; if no bit is set, `decode_bitfield` returns an empty string.
 - **Read errors**: group functions store the `NOT_SUPPORTED` sentinel for each affected register; `read_all_sensors()` instead returns `None` on a `ConnectionError`. A Modbus-reported error (e.g. invalid address) is not distinguished from a communication error.
@@ -44,12 +44,13 @@ python scripts/generate_sensor_docs.py
 
 ### Register-specific inactive values
 
-These decoded raw values (compared before applying gain) mark a reading as inactive (`None`) for the listed register only:
+These decoded raw values (compared before applying gain) mark a reading as inactive and return the `INACTIVE` sentinel for the listed register only:
 
 | Register | Label | Inactive decoded raw values |
 |---|---|---|
 | `heat_pump_flow_temperature` | Heat pump flow temperature | `-1` |
 | `heat_pump_return_temperature` | Heat pump return temperature | `-1` |
+| `flow_rate` | Flow rate | `65535` |
 
 
 ## GTW-08 device information
@@ -253,6 +254,131 @@ Temperatures, pressure, flow, power, status, counters and enable flags of the ap
 | 0 | `off` | Off | Aus |
 | 1 | `on` | On | Ein |
 
+`appliance_status`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `standby` | Standby | Standby |
+| 1 | `heat_demand` | Heat Demand | Wärmeanforderung |
+| 2 | `generator_start` | Generator start | Erzeugerstart |
+| 3 | `generator_ch` | Generator CH | Erzeuger HZG |
+| 4 | `generator_dhw` | Generator DHW | Erzeuger TWW |
+| 5 | `generator_stop` | Generator stop | Erzeugerstopp |
+| 6 | `pump_post_run` | Pump Post Run | Nachlauf Pumpe |
+| 7 | `cooling_active` | Cooling Active | Kühlbetrieb |
+| 8 | `controlled_stop` | Controlled Stop | Regelabschaltung |
+| 9 | `blocking_mode` | Blocking Mode | Startverhinderung |
+| 10 | `locking_mode` | Locking Mode | Verriegelungsmodus |
+| 11 | `load_test_min` | Load test min | Lasttest min. |
+| 12 | `load_test_ch_max` | Load test CH max | Lasttest HZG max. |
+| 13 | `load_test_dhw_max` | Load test DHW max | Lasttest TWW max. |
+| 15 | `manual_heat_demand` | Manual Heat Demand | Manuelle Wärmeanf. |
+| 16 | `frost_protection` | Frost Protection | Kesselfrostschutz |
+| 17 | `deaeration` | Deaeration | Entlüftung |
+| 18 | `control_unit_cooling` | Control unit Cooling | Regelungseinh.Kühlen |
+| 19 | `reset_in_progress` | Reset In Progress | Zurücksetzen läuft |
+| 20 | `auto_filling` | Auto Filling | Autom. Befüllung |
+| 21 | `halted` | Halted | Angehalten |
+| 22 | `forced_calibration` | Forced calibration | Kalibrierung |
+| 23 | `factory_test` | Factory test | Werkstest |
+| 24 | `hydronic_balancing` | Hydronic balancing | Hydr. Abgleich |
+| 200 | `device_mode` | Device Mode | Gerätemodus |
+| 254 | `unknown` | Unknown | Unbekannt |
+
+`appliance_sub_status`
+
+| Value | Technical name | Label (en) | Label (de) |
+|---:|---|---|---|
+| 0 | `standby` | Standby | Standby |
+| 1 | `anti_cycling` | AntiCycling | Pausenzeit |
+| 2 | `close_hydraulic_valve` | CloseHydraulicValve | Schließe Hydr.Ventil |
+| 3 | `close_pump` | ClosePump | Stop Pumpe |
+| 4 | `waiting_for_start_cond` | WaitingForStartCond. | Warte auf Startfreig |
+| 10 | `close_ext_gas_valve` | CloseExtGasValve | Ext.Gasvent.schließ |
+| 11 | `start_to_glue_gas_valve` | StartToGlueGasValve | Start Brenner |
+| 12 | `close_flue_gas_valve` | CloseFlueGasValve | Schließe Abgasvent. |
+| 13 | `fan_to_prepurge` | FanToPrePurge | Vorbelüftung |
+| 14 | `wait_for_release_signal` | WaitForReleaseSignal | Wartet Freigabesig. |
+| 15 | `burner_on_command_to_su` | BurnerOnCommandToSu | BrennerEinBefehlAnSE |
+| 16 | `vps_test` | VpsTest | VPS-Prüfung |
+| 17 | `pre_ignition` | PreIgnition | Vorzündung |
+| 18 | `ignition` | Ignition | Zündung |
+| 19 | `flame_check` | FlameCheck | Sicherheitszeit |
+| 20 | `interpurge` | Interpurge | Zwischenbelüftung |
+| 21 | `generator_starting` | Generator starting | Erzeuger startet |
+| 30 | `normal_int_setpoint` | Normal Int.Setpoint | Interner Sollwert |
+| 31 | `limited_int_setpoint` | Limited Int.Setpoint | Begr. int. Sollwert |
+| 32 | `normal_power_control` | NormalPowerControl | Leistungsgeregelt |
+| 33 | `grad_level_1_power_ctrl` | GradLevel1PowerCtrl | GradStufe1Leist.-Reg |
+| 34 | `grad_level_2_power_ctrl` | GradLevel2PowerCtrl | GradStufe2Leist.-Reg |
+| 35 | `grad_level_3_power_ctrl` | GradLevel3PowerCtrl | GradStufe3Leist.-Reg |
+| 36 | `protect_flame_pwr_ctrl` | ProtectFlamePwrCtrl | Flammsch.Leist.-Reg |
+| 37 | `stabilization_time` | StabilizationTime | Stabilisierungszeit |
+| 38 | `cold_start` | ColdStart | Kaltstart |
+| 39 | `ch_resume` | ChResume | Heizung fortsetzen |
+| 40 | `su_remove_burner` | SuRemoveBurner | Stop Brenner |
+| 41 | `fan_to_postpurge` | FanToPostPurge | Gebläsenachlauf |
+| 42 | `open_ext_flue_gas_valve` | OpenExtFlueGasValve | Ext.Abgasvent.öffnen |
+| 43 | `stop_fan_to_flue_gv_rpm` | StopFanToFlueGVRpm | Stop Brenner |
+| 44 | `stop_fan` | StopFan | Stop Gebläse |
+| 45 | `limited_pwr_on_tflue_gas` | LimitedPwrOnTflueGas | Leist.begr.Abgastemp |
+| 46 | `auto_filling_install` | AutoFillingInstall. | AutoBefüll.Install. |
+| 47 | `auto_filling_top_up` | AutoFillingTopUp | Auto-Nachbefüllung |
+| 48 | `reduced_set_point` | Reduced Set Point | Reduzierter Sollwert |
+| 49 | `offset_adaption` | Offset adaption | Anpass. Verschiebung |
+| 60 | `pump_post_running` | PumpPostRunning | Pumpennachlauf |
+| 61 | `open_pump` | OpenPump | Start Pumpe |
+| 62 | `open_hydraulic_valve` | OpenHydraulicValve | Hydr-Ventil öffnen |
+| 63 | `start_anticycle_time` | Start anticycle time | Pausenzeit starten |
+| 65 | `compressor_relieved` | Compressor relieved | Verdichter entlastet |
+| 66 | `hp_tmax_backup_on` | HP Tmax backup on | WP Tmax Zusatz ein |
+| 67 | `outdoor_limit_hp_off` | Outdoor limit HP off | Grenze AußenT WP aus |
+| 68 | `hp_stop_by_hybrid` | HP stop by hybrid | WPStopp durch Hybrid |
+| 69 | `defrost_with_hp` | Defrost with HP | Abtauen mit WP |
+| 70 | `defrost_with_backup` | Defrost with backup | Abtauen mit ZusErz. |
+| 71 | `defrost_hp_backup` | Defrost HP backup | Abtauen WP ZusErz. |
+| 72 | `source_pump_backup` | Source pump backup | Quellenpumpe ZusErz. |
+| 73 | `hp_flow_over_tmax` | HP flow over Tmax | WP Vorlauf über Tmax |
+| 74 | `source_pump_post_run` | Source pump post run | Nachlauf QuellPumpe |
+| 75 | `hp_off_high_humidity` | HP off high humidity | WP aus hohe Feuchte |
+| 76 | `hp_off_water_flow` | HP off water flow | WP aus Durchfluss |
+| 78 | `humidity_setpoint` | Humidity setpoint | Sollwert Luftfeuchte |
+| 79 | `generators_relieved` | Generators relieved | Erzeuger entlastet |
+| 80 | `hp_relieved_cooling` | HP relieved cooling | WP entlastet Kühlung |
+| 81 | `hp_stop_outdoor_temp` | HP stop outdoor temp | WP Stopp Außentemp. |
+| 82 | `hp_off_flow_tmax` | HP off flow Tmax | WP aus Vorlauf Tmax |
+| 83 | `deair_pump_valve_ch` | Deair pump valve CH | Entl. Pump Vent. HZG |
+| 84 | `deair_pump_valve_dhw` | Deair pump valve DHW | Entl. Pump Vent. TWW |
+| 85 | `deair_valve_ch` | Deair valve CH | Entlüft. Ventil HZG |
+| 86 | `deair_valve_dhw` | Deair valve DHW | Entlüft. Ventil TWW |
+| 88 | `bl_backup_off` | BL backup off | BL Zusatzerz. aus |
+| 89 | `bl_hp_off` | BL HP off | BL WP aus |
+| 90 | `bl_hp_backup_off` | BL HP backup off | BL WP Zusatzerz. aus |
+| 91 | `low_tariff` | Low tariff | Niedertarif |
+| 92 | `pv_with_hp` | PV with HP | PV mit WP |
+| 93 | `pv_hp_and_backup` | PV HP and backup | PV WP und Zusatzerz. |
+| 94 | `smart_grid` | Smart Grid (SG) | Smart Grid (SG) |
+| 95 | `waiting_for_waterpress` | WaitingForWaterpress | Warte a. Wasserdruck |
+| 96 | `no_producer_available` | NoProducerAvailable | KeinErzeuger verfügb |
+| 97 | `increased_min_power` | Increased min power | Min. Leistung erhöht |
+| 98 | `decreased_max_power` | Decreased max power | Max.Leist.verringert |
+| 102 | `free_cool_pump_off` | Free cool pump off | Fr.Kühlung Pumpe aus |
+| 103 | `free_cool_pump_on` | Free cool pump on | Fr.Kühlung Pumpe ein |
+| 104 | `source_pump_pre_run` | Source pump pre run | Vorlauf QuellPumpe |
+| 105 | `calibration` | Calibration | Kalibrierung |
+| 106 | `blocking_active` | Blocking active | Sperrung aktiv |
+| 107 | `warm_up` | Warm up | Aufwärmen |
+| 108 | `defrost_curative` | Defrost curative | Kurative Abtauung |
+| 109 | `defrost_preventive` | Defrost preventive | Präventive Abtauung |
+| 200 | `initialising_done` | Initialising Done | Initialisierung erl. |
+| 201 | `initialising_csu` | Initialising Csu | Initialisierung CSU |
+| 202 | `init_identifiers` | Init identifiers | Init. Identifikat. |
+| 203 | `init_bl_parameter` | Init.BL.Parameter | Init.Sperr-Parameter |
+| 204 | `init_safety_unit` | Init safety unit | Init. Sicherh.einr. |
+| 205 | `init_blocking` | Init blocking | Init. Sperrung |
+| 254 | `state_unknown` | StateUnknown | Status unbekannt |
+| 255 | `su_out_of_resets_wait_1hr` | SuOutOfResetsWait1Hr | SuAuss.Rücks.Wart1h |
+
 `ch_enabled`
 
 | Value | Technical name | Label (en) | Label (de) |
@@ -275,7 +401,6 @@ Temperatures, pressure, flow, power, status, counters and enable flags of the ap
 | 1 | `active_cooling` | Active cooling on | Aktive Kühlung |
 | 2 | `free_cooling` | Free cooling on | Freie Kühlung |
 
-No enum table is defined for these ENUM8 registers; they return the numeric raw value: `appliance_status`, `appliance_sub_status`.
 
 ## Maintenance
 
@@ -390,5 +515,4 @@ These points affect the interpretation of the tabulated values. Details are in [
 - **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”.
 - **`error_priority_1`:** raw value `255` is mapped to `no_error` (en: “No error”, de: “Kein Fehler”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 0, 3 and 6 for this register.
 - **`service_notification`:** raw value `0` is mapped to `none` (en: “No notification”, de: “Keine Meldung”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 1–4 (A, B, C, custom).
-- **`appliance_status`, `appliance_sub_status`:** no enum table is implemented for these ENUM8 registers; they return the numeric codes.
 - **INT8 (latent):** the decoder handles negative INT8 values incorrectly (e.g. 0xFF → 255 instead of −1). No register currently uses this type.

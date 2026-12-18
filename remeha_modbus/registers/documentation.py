@@ -264,7 +264,8 @@ def render_registers_markdown(language: str = "en") -> str:
         "the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` "
         "(65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. "
         "Registers can declare additional inactive decoded raw values in "
-        "`RegisterDefinition.inactive_values`.",
+        "`RegisterDefinition.inactive_values`; those return the `INACTIVE` "
+        "sentinel.",
         "- **ENUM8 registers with an enum table** return the stable technical enum "
         "name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the "
         "localized display label. Unknown raw values return `unknown(<value>)`. "
@@ -289,7 +290,8 @@ def render_registers_markdown(language: str = "en") -> str:
                 "### Register-specific inactive values",
                 "",
                 "These decoded raw values (compared before applying gain) mark a "
-                "reading as inactive (`None`) for the listed register only:",
+                "reading as inactive and return the `INACTIVE` sentinel for the "
+                "listed register only:",
                 "",
                 "| Register | Label | Inactive decoded raw values |",
                 "|---|---|---|",
@@ -423,8 +425,6 @@ def render_registers_markdown(language: str = "en") -> str:
             "(en: “No notification”, de: “Keine Meldung”) based on device behaviour "
             "observed during live testing; the GTW-08 parameter list only documents "
             "values 1–4 (A, B, C, custom).",
-            "- **`appliance_status`, `appliance_sub_status`:** no enum table is "
-            "implemented for these ENUM8 registers; they return the numeric codes.",
             "- **INT8 (latent):** the decoder handles negative INT8 values "
             "incorrectly (e.g. 0xFF → 255 instead of −1). No register currently "
             "uses this type.",
