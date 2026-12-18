@@ -936,6 +936,7 @@ class TestZoneRuntimeRegisters:
         zone1 = {r.name: r for r in get_zone_registers(1)}
         zone2 = {r.name: r for r in get_zone_registers(2)}
 
+        assert zone1["zone1_flow_temperature"].address == 1100
         assert zone1["zone1_current_flow_setpoint"].address == 1101
         assert zone1["zone1_heating_demand"].address == 1106
         assert zone1["zone1_current_activity"].address == 1107
@@ -948,9 +949,15 @@ class TestZoneRuntimeRegisters:
         assert zone2["zone2_pump_running"].address == 1622
         assert zone2["zone2_pump_run_hours"].address == 1627
         assert zone2["zone2_pump_starts"].address == 1629
+        assert zone2["zone2_flow_temperature"].address == 1612
         assert zone2["zone2_current_flow_setpoint"].address == 1613
         assert zone2["zone2_current_operating_mode"].address == 1620
 
+        flow_temperature = zone1["zone1_flow_temperature"]
+        assert flow_temperature.data_type == DataType.INT16
+        assert flow_temperature.gain == 0.01
+        assert flow_temperature.unit == "°C"
+        assert flow_temperature.inactive_values == (-1,)
         flow_setpoint = zone1["zone1_current_flow_setpoint"]
         assert flow_setpoint.gain == 0.01
         assert flow_setpoint.unit == "°C"
@@ -961,6 +968,36 @@ class TestZoneRuntimeRegisters:
         assert zone2["zone2_pump_starts"].register_count == 2
         assert zone2["zone2_pump_starts"].gain == 1.0
         assert zone2["zone2_pump_starts"].unit == ""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("zone_number", "raw_value", "expected"),
+        [
+            (1, 0xFFFF, INACTIVE),  # INT16 -1
+            (2, 0x8000, None),      # documented INT16 invalid sentinel
+            (2, 4200, 42.0),
+        ],
+    )
+    async def test_flow_temperature_handles_sentinels_and_scaling(
+        self, client, zone_number, raw_value, expected
+    ):
+        reg = next(
+            r
+            for r in get_zone_registers(zone_number)
+            if r.name == f"zone{zone_number}_flow_temperature"
+        )
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [raw_value]
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        result = await client.read_register(reg)
+        if expected is None:
+            assert result is None
+        elif expected is INACTIVE:
+            assert result is INACTIVE
+        else:
+            assert result == expected
 
     def test_runtime_enum_meanings(self):
         zone1 = {r.name: r for r in get_zone_registers(1)}

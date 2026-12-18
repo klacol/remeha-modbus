@@ -89,6 +89,14 @@ ZONE_REGISTERS_TEMPLATE = [
         gain=0.01, unit="°C",
     ),
     RegisterDefinition(
+        address=460, name="flow_temperature",
+        label=_text("Flow temperature", "Vorlauftemperatur"),
+        description=_text("Measured flow temperature of the zone", "Gemessene Vorlauftemperatur des Kreises"),
+        data_type=DataType.INT16, access=AccessMode.READ,
+        gain=0.01, unit="°C",
+        inactive_values=(-1,),
+    ),
+    RegisterDefinition(
         address=461, name="current_flow_setpoint",
         label=_text("Current flow setpoint", "Aktueller Vorlauf-Sollwert"),
         description=_text("Current flow temperature setpoint of the zone", "Aktueller Vorlauftemperatur-Sollwert des Kreises"),
