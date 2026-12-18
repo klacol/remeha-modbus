@@ -91,7 +91,9 @@ class RemehaModbusClient:
 
         # Check for invalid sentinel value
         invalid = INVALID_VALUES.get(register.data_type)
-        if invalid is not None and raw_value == invalid:
+        if raw_value in register.inactive_values or (
+            invalid is not None and raw_value == invalid
+        ):
             return None
 
         # Apply gain/scaling

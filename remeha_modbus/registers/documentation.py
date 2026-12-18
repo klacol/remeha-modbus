@@ -262,7 +262,9 @@ def render_registers_markdown(language: str = "en") -> str:
         "",
         "- **Invalid measurements** are returned as `None` by `read_register()`. For "
         "the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` "
-        "(65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`.",
+        "(65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. "
+        "Registers can declare additional inactive decoded raw values in "
+        "`RegisterDefinition.inactive_values`.",
         "- **ENUM8 registers with an enum table** return the stable technical enum "
         "name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the "
         "localized display label. Unknown raw values return `unknown(<value>)`. "
@@ -278,6 +280,27 @@ def render_registers_markdown(language: str = "en") -> str:
         "distinguished from a communication error.",
         "",
     ]
+
+    inactive_value_registers = [reg for reg in ALL_REGISTERS if reg.inactive_values]
+    if inactive_value_registers:
+        lines.extend(
+            [
+                "",
+                "### Register-specific inactive values",
+                "",
+                "These decoded raw values (compared before applying gain) mark a "
+                "reading as inactive (`None`) for the listed register only:",
+                "",
+                "| Register | Label | Inactive decoded raw values |",
+                "|---|---|---|",
+            ]
+        )
+        for reg in inactive_value_registers:
+            values = ", ".join(f"`{value}`" for value in reg.inactive_values)
+            lines.append(
+                f"| `{reg.name}` | {_cell(reg.label_for(language))} | {values} |"
+            )
+        lines.append("")
 
     _section(
         lines,

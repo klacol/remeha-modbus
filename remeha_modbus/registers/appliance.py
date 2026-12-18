@@ -75,6 +75,7 @@ APPLIANCE_REGISTERS = [
         description=_text("Flow temperature of the heat pump", "Vorlauftemperatur Wärmepumpe"),
         data_type=DataType.INT16, access=AccessMode.READ,
         gain=0.01, unit="°C",
+        inactive_values=(-1,),
     ),
     RegisterDefinition(
         address=404, name="heat_pump_return_temperature",
@@ -82,6 +83,7 @@ APPLIANCE_REGISTERS = [
         description=_text("Return temperature of the heat pump", "Rücklauftemperatur Wärmepumpe"),
         data_type=DataType.INT16, access=AccessMode.READ,
         gain=0.01, unit="°C",
+        inactive_values=(-1,),
     ),
     RegisterDefinition(
         address=405, name="internal_setpoint",

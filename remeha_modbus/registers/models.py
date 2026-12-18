@@ -97,6 +97,8 @@ class RegisterDefinition:
     ``name`` is the stable technical identifier and is never translated.
     ``label`` is the short display name and ``description`` the longer
     explanation; both are mappings from language code to text.
+    ``inactive_values`` lists additional decoded raw values that mark a reading
+    as inactive for this register only, before scaling is applied.
     """
     address: int
     name: str
@@ -109,8 +111,13 @@ class RegisterDefinition:
     register_count: int = 1  # Number of 16-bit registers this value spans
     enum_values: dict[int, EnumValueDefinition] | None = None  # For ENUM8 types
     bit_definitions: dict[int, BitDefinition] | None = None  # For bitfield types
+    inactive_values: tuple[int, ...] = ()  # Additional decoded raw inactive values
 
     def __post_init__(self) -> None:
+        if not isinstance(self.inactive_values, tuple):
+            raise TypeError(
+                f"{self.name}: inactive_values must be a tuple of decoded raw integers"
+            )
         for field_name in ("label", "description"):
             _validate_localized_text(
                 self.name, field_name, getattr(self, field_name)

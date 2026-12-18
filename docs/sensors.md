@@ -36,10 +36,20 @@ python scripts/generate_sensor_docs.py
 
 ### Return values and special values
 
-- **Invalid measurements** are returned as `None` by `read_register()`. For the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` (65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`.
+- **Invalid measurements** are returned as `None` by `read_register()`. For the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` (65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. Registers can declare additional inactive decoded raw values in `RegisterDefinition.inactive_values`.
 - **ENUM8 registers with an enum table** return the stable technical enum name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the localized display label. Unknown raw values return `unknown(<value>)`. ENUM8 registers without a table return the integer.
 - **Bitfields** are not automatically split into text; `read_register()` returns the raw value, `decode_bitfield(register, value)` returns the active stable flag names as a comma-separated string. Pass `language=` to get the localized labels. Undefined bits appear as `Bit<n>`; if no bit is set, `decode_bitfield` returns an empty string.
 - **Read errors**: group functions store the `NOT_SUPPORTED` sentinel for each affected register; `read_all_sensors()` instead returns `None` on a `ConnectionError`. A Modbus-reported error (e.g. invalid address) is not distinguished from a communication error.
+
+
+### Register-specific inactive values
+
+These decoded raw values (compared before applying gain) mark a reading as inactive (`None`) for the listed register only:
+
+| Register | Label | Inactive decoded raw values |
+|---|---|---|
+| `heat_pump_flow_temperature` | Heat pump flow temperature | `-1` |
+| `heat_pump_return_temperature` | Heat pump return temperature | `-1` |
 
 
 ## GTW-08 device information

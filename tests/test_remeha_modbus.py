@@ -721,3 +721,45 @@ class TestAppliancePowerScaling:
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == 48
+
+
+class TestRegisterSpecificInactiveValues:
+    """Regression tests for additional register-specific inactive raw values."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "name",
+        ["heat_pump_flow_temperature", "heat_pump_return_temperature"],
+    )
+    async def test_heat_pump_temperatures_treat_minus_one_as_inactive(self, client, name):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == name)
+        assert reg.inactive_values == (-1,)
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0xFFFF]  # decodes to -1 for INT16
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) is None
+
+    @pytest.mark.asyncio
+    async def test_minus_one_remains_valid_for_outside_temperature(self, client):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "outside_temperature")
+        assert reg.inactive_values == ()
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        mock_response.registers = [0xFFFF]  # -1 -> -0.01 °C at gain 0.01
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        assert await client.read_register(reg) == -0.01
+
+    def test_inactive_values_must_be_a_tuple(self):
+        with pytest.raises(TypeError, match="inactive_values"):
+            _make_register(
+                address=1,
+                name="test_register",
+                data_type=DataType.INT16,
+                access=AccessMode.READ,
+                inactive_values=[-1],
+            )
