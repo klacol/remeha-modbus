@@ -65,6 +65,8 @@ class RemehaModbusClient:
         """Read a single register definition and return the decoded value.
 
         Returns None if the value is the 'invalid' sentinel for its data type.
+        Enum values are returned as stable technical names (e.g. ``"both"``),
+        independent of the display language.
         """
         try:
             result = await self._client.read_holding_registers(
@@ -91,20 +93,40 @@ class RemehaModbusClient:
 
         # Resolve enum
         if register.data_type == DataType.ENUM8 and register.enum_values:
-            return register.enum_values.get(raw_value, f"unknown({raw_value})")
+            enum_name = register.enum_name_for(raw_value)
+            if enum_name is not None:
+                return enum_name
+            return f"unknown({raw_value})"
 
         return raw_value
 
-    async def write_register(self, register: RegisterDefinition, value: int | float) -> None:
+    async def write_register(
+        self,
+        register: RegisterDefinition,
+        value: int | float | str,
+    ) -> None:
         """Write a value to a register.
 
         The value should be in real units (gain is applied in reverse).
+        For enums, a stable technical enum name is accepted as well.
         """
         if register.access != AccessMode.READ_WRITE:
             raise ValueError(f"Register {register.name} is read-only")
 
+        if isinstance(value, str):
+            if register.enum_values is None:
+                raise ValueError(
+                    f"Register {register.name} has no enum values"
+                )
+            raw_value = register.enum_value_for_name(value)
+            if raw_value is None:
+                valid = ", ".join(e.name for e in register.enum_values.values())
+                raise ValueError(
+                    f"Unknown enum value {value!r} for {register.name}; "
+                    f"valid names: {valid}"
+                )
         # Reverse gain to get raw value
-        if register.gain != 1.0:
+        elif register.gain != 1.0:
             raw_value = int(round(value / register.gain))
         else:
             raw_value = int(value)

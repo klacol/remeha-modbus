@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate docs/sensors.md from the register definitions."""
+"""Write the register catalog as Markdown documentation.
+
+The Markdown rendering itself lives in
+``remeha_modbus.registers.documentation``; this module is only the command-line
+wrapper that writes the result to a file.
+"""
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -11,345 +17,33 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from remeha_modbus.registers import (  # noqa: E402
-    ALL_REGISTERS,
-    APPLIANCE_REGISTERS,
-    BOARD_INFO_BASE_ADDRESS,
-    BOARD_INFO_REGISTERS_TEMPLATE,
-    BOARD_INFO_SPAN,
-    DEVICE_INFO_REGISTERS,
-    MAIN_CONTROLLER_REGISTERS,
-    MAINTENANCE_REGISTERS,
-    SYSTEM_DISCOVERY_REGISTERS,
-    ZONE_BASE_ADDRESS,
-    ZONE_REGISTER_SPAN,
-    ZONE_REGISTERS_TEMPLATE,
-    DataType,
-    RegisterDefinition,
-)
+from remeha_modbus.registers.documentation import render_registers_markdown  # noqa: E402
+from remeha_modbus.registers.models import SUPPORTED_LANGUAGES  # noqa: E402
 
 OUTPUT = ROOT / "docs" / "sensors.md"
 
-ACCESS_LABELS = {"READ": "read", "READ_WRITE": "read/write"}
-
-
-def _cell(text: object) -> str:
-    return str(text).replace("|", "\\|")
-
-
-def _gain(value: float) -> str:
-    return f"{value:g}"
-
-
-def _address_range(registers: list[RegisterDefinition]) -> str:
-    start = min(reg.address for reg in registers)
-    end = max(reg.address + reg.register_count - 1 for reg in registers)
-    return f"{start}–{end}"
-
-
-def _register_table(
-    registers: list[RegisterDefinition],
-    name_fn,
-    address_fn,
-    extra_header: tuple[str, ...] = (),
-    extra_fn=None,
-    address_label: str = "Address",
-) -> list[str]:
-    header = ["Name", *extra_header, address_label, "Type", "Words", "Access", "Gain", "Unit", "Description"]
-    alignment = ["---"] + ["---:"] * len(extra_header) + ["---:", "---", "---:", "---", "---:", "---", "---"]
-    lines = [
-        "| " + " | ".join(header) + " |",
-        "|" + "|".join(alignment) + "|",
-    ]
-    for reg in registers:
-        row = [
-            f"`{_cell(name_fn(reg))}`",
-            *(extra_fn(reg) if extra_fn else ()),
-            _cell(address_fn(reg)),
-            f"`{reg.data_type.name}`",
-            str(reg.register_count),
-            ACCESS_LABELS[reg.access.name],
-            _gain(reg.gain),
-            _cell(reg.unit or "–"),
-            _cell(reg.description),
-        ]
-        lines.append("| " + " | ".join(row) + " |")
-    return lines
-
-
-def _value_definitions(
-    registers: list[RegisterDefinition],
-    name_fn,
-    lines: list[str],
-) -> None:
-    enums = [reg for reg in registers if reg.enum_values]
-    if enums:
-        lines.extend(["", "**Enumeration values:**", ""])
-        for reg in enums:
-            values = " · ".join(
-                f"`{key}` = {label}" for key, label in sorted(reg.enum_values.items())
-            )
-            lines.append(f"- `{name_fn(reg)}`: {values}")
-
-    raw_enums = [
-        reg.name
-        for reg in registers
-        if reg.data_type == DataType.ENUM8 and not reg.enum_values
-    ]
-    if raw_enums:
-        lines.extend(
-            [
-                "",
-                "No enum table is defined for these ENUM8 registers; they return "
-                "the numeric raw value: "
-                + ", ".join(f"`{name}`" for name in raw_enums)
-                + ".",
-            ]
-        )
-
-    bitfields = [reg for reg in registers if reg.bit_definitions]
-    if bitfields:
-        lines.extend(
-            [
-                "",
-                "**Bitfields** (the library returns the raw value as an integer; "
-                "`decode_bitfield(register, value)` returns the active flag names):",
-                "",
-            ]
-        )
-        for reg in bitfields:
-            flags = ", ".join(
-                f"`{bit}` = `{name}`"
-                for bit, name in sorted(reg.bit_definitions.items())
-            )
-            lines.append(f"- `{name_fn(reg)}`: {flags}")
-
-
-def _section(
-    lines: list[str],
-    title: str,
-    intro: str,
-    registers: list[RegisterDefinition],
-    *,
-    name_fn=lambda reg: reg.name,
-    address_fn=lambda reg: str(reg.address),
-    extra_header: tuple[str, ...] = (),
-    extra_fn=None,
-    address_label: str = "Address",
-) -> None:
-    lines.extend(["", f"## {title}", "", intro, ""])
-    lines.extend(
-        _register_table(
-            registers, name_fn, address_fn, extra_header, extra_fn, address_label
-        )
-    )
-    _value_definitions(registers, name_fn, lines)
-
-
-def build() -> str:
-    lines: list[str] = [
-        "# Sensors and registers of the remeha_modbus library",
-        "",
-        "Status: 2026-12-18 · Library version 0.2.1",
-        "",
-        "This overview documents all registers that `remeha_modbus` currently offers "
-        "through the GTW-08 gateway: measurements, states, counters as well as "
-        "setpoints and configuration values. The tables are generated from the "
-        "register definitions in `remeha_modbus/registers.py`.",
-        "",
-        "Regenerate with:",
-        "",
-        "```bash",
-        "python scripts/generate_sensor_docs.py",
-        "```",
-        "",
-        "## Overview",
-        "",
-        "| Group | Read via | Definitions | Address range |",
-        "|---|---|---:|---|",
-        f"| GTW-08 device information | `read_device_info()` | {len(DEVICE_INFO_REGISTERS)} | {_address_range(DEVICE_INFO_REGISTERS)} |",
-        f"| System discovery | `read_system_discovery()`, `read_all_sensors()` | {len(SYSTEM_DISCOVERY_REGISTERS)} | {_address_range(SYSTEM_DISCOVERY_REGISTERS)} |",
-        "| Board information | `read_device_info()` → `board_1` … `board_n` | "
-        f"{len(BOARD_INFO_REGISTERS_TEMPLATE)} fields per board, up to 10 boards | "
-        f"{BOARD_INFO_BASE_ADDRESS}–{BOARD_INFO_BASE_ADDRESS + 10 * BOARD_INFO_SPAN - 1} |",
-        f"| Main controller monitoring | `read_main_controller()`, `read_all_sensors()` | {len(MAIN_CONTROLLER_REGISTERS)} | {_address_range(MAIN_CONTROLLER_REGISTERS)} |",
-        f"| Appliance | `read_appliance()`, `read_all_sensors()` | {len(APPLIANCE_REGISTERS)} | {_address_range(APPLIANCE_REGISTERS)} |",
-        f"| Maintenance | `read_maintenance()`, `read_all_sensors()` | {len(MAINTENANCE_REGISTERS)} | {_address_range(MAINTENANCE_REGISTERS)} |",
-        f"| Zones / circuits | `read_zone(1)` … `read_zone(12)` | {len(ZONE_REGISTERS_TEMPLATE)} fields per zone, 12 zones | "
-        f"{ZONE_BASE_ADDRESS}–{ZONE_BASE_ADDRESS + 12 * ZONE_REGISTER_SPAN - 1} |",
-        "",
-        f"`read_all_sensors()` reads the {len(ALL_REGISTERS)} registers from system discovery, "
-        "main controller, appliance and maintenance. Device information, board "
-        "information and zones are not part of `ALL_REGISTERS` and are read through "
-        "the respective functions.",
-        "",
-        "## Legend",
-        "",
-        "- **Name**: key in the result dictionary. For zones, `zone{n}_<name>` is used "
-        "(e.g. `zone1_zone_mode`). In the board sub-dictionaries `board_1` … `board_n`, "
-        "the keys are named `board{n}_<name>` (e.g. `board1_device_type`).",
-        "- **Address**: start address of the holding register (decimal). The library "
-        "reads with Modbus function code 03 and writes with 06 or 16.",
-        "- **Type**: `RegisterDefinition.data_type`. Types used in the catalog are "
-        "`UINT8`, `UINT16`, `UINT32`, `INT16`, `ENUM8` and `VISIBLE_STRING`.",
-        "- **Words**: number of 16-bit registers occupied; multi-word values are "
-        "assembled big-endian (first register = most significant word).",
-        "- **Access**: `read` = read-only; `read/write` = writable via `write_register()` "
-        "(subject to approval by the device).",
-        "- **Gain**: multiplier raw value → physical value. The library rounds the "
-        "result to four decimal places.",
-        "- **Unit**: unit of the scaled value; “–” = no unit.",
-        "",
-        "### Return values and special values",
-        "",
-        "- **Invalid measurements** are returned as `None` by `read_register()`. For "
-        "the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` "
-        "(65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`.",
-        "- **ENUM8 registers with an enum table** return a text label, e.g. `0` → "
-        "`\"Winter\"`. Unknown raw values return `unknown(<value>)`. ENUM8 registers "
-        "without a table return the integer.",
-        "- **Bitfields** are not automatically split into text; `read_register()` "
-        "returns the raw value, `decode_bitfield(register, value)` returns the active "
-        "flags as a comma-separated string. Undefined bits appear as `Bit<n>`; if no "
-        "bit is set, `decode_bitfield` returns an empty string.",
-        "- **Read errors**: group functions store the `NOT_SUPPORTED` sentinel for "
-        "each affected register; `read_all_sensors()` instead returns `None` on a "
-        "`ConnectionError`. A Modbus-reported error (e.g. invalid address) is not "
-        "distinguished from a communication error.",
-        "",
-    ]
-
-    _section(
-        lines,
-        "GTW-08 device information",
-        "Gateway master data. `read_device_info()` returns these fields together "
-        "with the board sub-dictionaries.",
-        DEVICE_INFO_REGISTERS,
-    )
-
-    _section(
-        lines,
-        "System discovery",
-        "Number and type of detected boards and circuits as well as configuration "
-        "state. Part of `read_all_sensors()`.",
-        SYSTEM_DISCOVERY_REGISTERS,
-    )
-
-    lines.extend(
-        [
-            "",
-            "## Board information (board template)",
-            "",
-            "Each detected board occupies six registers. Board *n* starts at "
-            f"`{BOARD_INFO_BASE_ADDRESS} + (n - 1) * {BOARD_INFO_SPAN}` (n = 1…10). "
-            "`read_device_info()` stores the values under `board_1` … `board_n`; the "
-            "keys inside are `board{n}_<name>`.",
-            "",
-        ]
-    )
-    lines.extend(
-        _register_table(
-            BOARD_INFO_REGISTERS_TEMPLATE,
-            lambda reg: f"board{{n}}_{reg.name}",
-            lambda reg: str(BOARD_INFO_BASE_ADDRESS + reg.address),
-            extra_header=("Offset",),
-            extra_fn=lambda reg: (str(reg.address),),
-            address_label="Board 1 address",
-        )
-    )
-    _value_definitions(BOARD_INFO_REGISTERS_TEMPLATE, lambda reg: reg.name, lines)
-
-    _section(
-        lines,
-        "Main controller monitoring",
-        "Setpoints, actual values, status bitfields and counters of the main "
-        "controller. Part of `read_all_sensors()`.",
-        MAIN_CONTROLLER_REGISTERS,
-    )
-
-    _section(
-        lines,
-        "Appliance",
-        "Temperatures, pressure, flow, power, status, counters and enable flags of "
-        "the appliance. Part of `read_all_sensors()`.",
-        APPLIANCE_REGISTERS,
-    )
-
-    _section(
-        lines,
-        "Maintenance",
-        "Maintenance status, service counters and the first error instance. Part of "
-        "`read_all_sensors()`.",
-        MAINTENANCE_REGISTERS,
-    )
-
-    lines.extend(
-        [
-            "",
-            "## Zones / circuits (chapter 9)",
-            "",
-            "The GTW-08 supports up to 12 circuits with an identical register layout. "
-            f"Each zone occupies {ZONE_REGISTER_SPAN} registers; zone *n* starts at "
-            f"`{ZONE_BASE_ADDRESS} + (n - 1) * {ZONE_REGISTER_SPAN}`. "
-            "`read_zone(n)` returns the fields with the prefix `zone{n}_`. "
-            "The table shows the template; the column “Zone 1 address” applies to "
-            "`read_zone(1)`. The address for zone *n* is "
-            f"`{ZONE_BASE_ADDRESS} + (n - 1) * {ZONE_REGISTER_SPAN} + offset`.",
-            "",
-        ]
-    )
-    lines.extend(
-        _register_table(
-            ZONE_REGISTERS_TEMPLATE,
-            lambda reg: f"zone{{n}}_{reg.name}",
-            lambda reg: str(ZONE_BASE_ADDRESS + reg.address),
-            extra_header=("Offset",),
-            extra_fn=lambda reg: (str(reg.address),),
-            address_label="Zone 1 address",
-        )
-    )
-    _value_definitions(
-        ZONE_REGISTERS_TEMPLATE,
-        lambda reg: f"zone{{n}}_{reg.name}",
-        lines,
-    )
-
-    lines.extend(
-        [
-            "",
-            "## Known limitations (as of 2026-12-18)",
-            "",
-            "These points affect the interpretation of the tabulated values. Details "
-            "are in [analysis.md](analysis.md).",
-            "",
-            "- **`zone_room_setpoint_1`:** the library currently uses `gain=0.01`. "
-            "Section 3.2.1 of the parameter list requires gain 0.1 for room "
-            "temperatures. This appears to be a factor of 10 too small; the table "
-            "shows the current code state and the fix is still pending.",
-            "- **`appliance_error_priority`:** `255 = Kein Fehler` is defined as an "
-            "enum value, but is currently caught by the ENUM8 invalid sentinel and "
-            "returned as `None`. `error_priority_1` and `current_error_1` also "
-            "return `None` in the error-free state (raw value 255 and 65535 "
-            "respectively).",
-            "- **`appliance_error`:** `0xFFFF` means “no error” according to its "
-            "description, but is treated as an invalid UINT16 value and returned "
-            "as `None`.",
-            "- **`service_notification`:** no label is defined for raw value `0` "
-            "(returned as `unknown(0)`). The enum table only contains 1–4.",
-            "- **`appliance_status`, `appliance_sub_status`:** no enum table is "
-            "implemented for these ENUM8 registers; they return the numeric codes.",
-            "- **INT8 (latent):** the decoder handles negative INT8 values "
-            "incorrectly (e.g. 0xFF → 255 instead of −1). No register currently "
-            "uses this type.",
-            "",
-        ]
-    )
-    return "\n".join(lines)
-
 
 def main() -> None:
-    OUTPUT.write_text(build(), encoding="utf-8", newline="\n")
-    print(f"wrote: {OUTPUT}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--language",
+        choices=SUPPORTED_LANGUAGES,
+        default="en",
+        help="language for labels and descriptions (default: en)",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=OUTPUT,
+        help=f"output path (default: {OUTPUT})",
+    )
+    args = parser.parse_args()
+    args.output.write_text(
+        render_registers_markdown(args.language),
+        encoding="utf-8",
+        newline="\n",
+    )
+    print(f"wrote: {args.output}")
 
 
 if __name__ == "__main__":

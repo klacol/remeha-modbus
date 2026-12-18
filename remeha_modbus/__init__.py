@@ -2,7 +2,27 @@
 
 """Python library for accessing Remeha heating systems via Modbus TCP (GTW-08 gateway)."""
 
-from .registers import RegisterDefinition, DataType, decode_bitfield
+from .registers import (
+    DEFAULT_LANGUAGE,
+    SUPPORTED_LANGUAGES,
+    BitDefinition,
+    DataType,
+    EnumValueDefinition,
+    RegisterDefinition,
+    decode_bitfield,
+    localized_text,
+)
 from .client import NOT_SUPPORTED, RemehaModbusClient
 
-__all__ = ["NOT_SUPPORTED", "RemehaModbusClient", "RegisterDefinition", "DataType", "decode_bitfield"]
+__all__ = [
+    "DEFAULT_LANGUAGE",
+    "NOT_SUPPORTED",
+    "SUPPORTED_LANGUAGES",
+    "BitDefinition",
+    "DataType",
+    "EnumValueDefinition",
+    "RegisterDefinition",
+    "RemehaModbusClient",
+    "decode_bitfield",
+    "localized_text",
+]

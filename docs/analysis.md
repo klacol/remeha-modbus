@@ -2,6 +2,8 @@
 
 **Status:** 2026-12-18 · **Project version:** 0.2.1 · **Baseline:** `main` @ `ee88dc2`
 
+> **Note:** The register catalog has since been split into the package `remeha_modbus/registers/` (shared models and accessors plus one data module per chapter). The public import path `remeha_modbus.registers` is unchanged. Line references to `registers.py` below describe the state at the time of the original analysis.
+
 ## 1. Summary
 
 The library is a small, readable async wrapper around `pymodbus`: register catalog, value decoding, client and device identification. The existing tests pass (25 passed), but they cover only the happy paths of part of the API (61 % line coverage).

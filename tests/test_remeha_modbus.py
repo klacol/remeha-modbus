@@ -8,15 +8,48 @@ from remeha_modbus.client import RemehaModbusClient
 from remeha_modbus.registers import (
     ALL_REGISTERS,
     APPLIANCE_REGISTERS,
+    BOARD_INFO_REGISTERS_TEMPLATE,
+    DEVICE_INFO_REGISTERS,
     MAIN_CONTROLLER_REGISTERS,
     MAINTENANCE_REGISTERS,
+    SUPPORTED_LANGUAGES,
     SYSTEM_DISCOVERY_REGISTERS,
+    ZONE_REGISTERS_TEMPLATE,
+    BitDefinition,
     DataType,
+    EnumValueDefinition,
     RegisterDefinition,
     AccessMode,
     INVALID_VALUES,
+    decode_bitfield,
+    get_board_registers,
     get_zone_registers,
+    localized_text,
 )
+
+
+def _make_register(**kwargs):
+    """Create a test register with default texts in every supported language."""
+    defaults = {language: "Test text" for language in SUPPORTED_LANGUAGES}
+    for field in ("label", "description"):
+        value = kwargs.get(field)
+        if value is None:
+            kwargs[field] = dict(defaults)
+        elif isinstance(value, str):
+            kwargs[field] = {language: value for language in SUPPORTED_LANGUAGES}
+    if kwargs.get("bit_definitions") is not None:
+        kwargs["bit_definitions"] = {
+            bit: (
+                definition
+                if isinstance(definition, BitDefinition)
+                else BitDefinition(
+                    name=definition,
+                    label={language: definition for language in SUPPORTED_LANGUAGES},
+                )
+            )
+            for bit, definition in kwargs["bit_definitions"].items()
+        }
+    return RegisterDefinition(**kwargs)
 
 
 @pytest.fixture
@@ -79,7 +112,7 @@ class TestClientDecoding:
     """Test register value decoding."""
 
     def test_decode_uint16(self, client):
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=410, name="flow_rate", description="Durchfluss",
             data_type=DataType.UINT16, access=AccessMode.READ,
             gain=0.01, unit="l/min",
@@ -89,7 +122,7 @@ class TestClientDecoding:
         assert result == 350
 
     def test_decode_int16_positive(self, client):
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=400, name="flow_temp", description="Vorlauftemperatur",
             data_type=DataType.INT16, access=AccessMode.READ,
             gain=0.01, unit="°C",
@@ -99,7 +132,7 @@ class TestClientDecoding:
         assert result == 4500
 
     def test_decode_int16_negative(self, client):
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=384, name="outside_temp", description="Außentemperatur",
             data_type=DataType.INT16, access=AccessMode.READ,
             gain=0.01, unit="°C",
@@ -109,7 +142,7 @@ class TestClientDecoding:
         assert result == -10
 
     def test_decode_uint32(self, client):
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=288, name="burner_starts", description="Brennerstarts",
             data_type=DataType.UINT32, access=AccessMode.READ,
             register_count=2,
@@ -119,7 +152,7 @@ class TestClientDecoding:
         assert result == 100000
 
     def test_decode_uint8_from_register(self, client):
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=272, name="power_actual", description="Ist-Leistung",
             data_type=DataType.UINT8, access=AccessMode.READ,
             gain=1.0, unit="%",
@@ -129,11 +162,7 @@ class TestClientDecoding:
         assert result == 72
 
     def test_decode_enum8(self, client):
-        reg = RegisterDefinition(
-            address=385, name="season_mode", description="Jahresmodus",
-            data_type=DataType.ENUM8, access=AccessMode.READ,
-            enum_values={0: "Winter", 1: "Winter Frostschutz", 2: "Sommer Neutralbereich", 3: "Sommer"},
-        )
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "season_mode")
         result = client._decode_registers([0x0003], reg)
         assert result == 3  # decode returns raw, enum resolution happens in read_register
 
@@ -148,7 +177,7 @@ class TestClientReadRegister:
         mock_response.registers = [4500]  # 45.00 °C
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=400, name="flow_temperature", description="Vorlauftemperatur",
             data_type=DataType.INT16, access=AccessMode.READ,
             gain=0.01, unit="°C",
@@ -163,7 +192,7 @@ class TestClientReadRegister:
         mock_response.registers = [0xFF9C]  # -100 raw => -1.00 °C
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=384, name="outside_temperature", description="Außentemperatur",
             data_type=DataType.INT16, access=AccessMode.READ,
             gain=0.01, unit="°C",
@@ -178,7 +207,7 @@ class TestClientReadRegister:
         mock_response.registers = [0x8000]  # INT16 invalid sentinel
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=384, name="outside_temperature", description="Außentemperatur",
             data_type=DataType.INT16, access=AccessMode.READ,
             gain=0.01, unit="°C",
@@ -190,16 +219,13 @@ class TestClientReadRegister:
     async def test_read_enum_value(self, client):
         mock_response = MagicMock()
         mock_response.isError.return_value = False
-        mock_response.registers = [0x0001]  # "Ja"
+        mock_response.registers = [0x0001]  # service_required = "required"
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
-            address=512, name="service_required", description="Wartung erforderlich",
-            data_type=DataType.ENUM8, access=AccessMode.READ,
-            enum_values={0: "Nein", 1: "Ja"},
-        )
+        reg = next(r for r in MAINTENANCE_REGISTERS if r.name == "service_required")
         result = await client.read_register(reg)
-        assert result == "Ja"
+        assert result == "required"
+        assert reg.enum_label_for(result, "de") == "Ja"
 
     @pytest.mark.asyncio
     async def test_read_uint32_counter(self, client):
@@ -208,7 +234,7 @@ class TestClientReadRegister:
         mock_response.registers = [0x0000, 0x2710]  # 10000
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=288, name="burner_starts", description="Brennerstarts",
             data_type=DataType.UINT32, access=AccessMode.READ,
             register_count=2,
@@ -223,7 +249,7 @@ class TestClientReadRegister:
         mock_response.registers = [0x0012]  # 18 raw => 1.8 bar
         client._client.read_holding_registers = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=409, name="water_pressure", description="Wasserdruck",
             data_type=DataType.UINT8, access=AccessMode.READ,
             gain=0.1, unit="bar",
@@ -241,7 +267,7 @@ class TestClientWriteRegister:
         mock_response.isError.return_value = False
         client._client.write_register = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=257, name="temperature_setpoint", description="Temperatursollwert",
             data_type=DataType.INT16, access=AccessMode.READ_WRITE,
             gain=0.01, unit="°C",
@@ -255,7 +281,7 @@ class TestClientWriteRegister:
 
     @pytest.mark.asyncio
     async def test_write_read_only_raises(self, client):
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=400, name="flow_temperature", description="Vorlauftemperatur",
             data_type=DataType.INT16, access=AccessMode.READ,
             gain=0.01, unit="°C",
@@ -269,11 +295,7 @@ class TestClientWriteRegister:
         mock_response.isError.return_value = False
         client._client.write_register = AsyncMock(return_value=mock_response)
 
-        reg = RegisterDefinition(
-            address=500, name="ch_enabled", description="Heizung erlaubt",
-            data_type=DataType.ENUM8, access=AccessMode.READ_WRITE,
-            enum_values={0: "Off", 1: "On"},
-        )
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "ch_enabled")
         await client.write_register(reg, 1)
 
         client._client.write_register.assert_called_once_with(
@@ -286,7 +308,7 @@ class TestDecodeBitfield:
 
     def test_single_bit_set(self):
         from remeha_modbus.registers import decode_bitfield
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=279, name="appliance_status_1", description="Gerätestatus 1",
             data_type=DataType.UINT16, access=AccessMode.READ,
             bit_definitions={0: "flame", 1: "heat_pump", 5: "maintenance_required"},
@@ -295,7 +317,7 @@ class TestDecodeBitfield:
 
     def test_multiple_bits_set(self):
         from remeha_modbus.registers import decode_bitfield
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=279, name="appliance_status_1", description="Gerätestatus 1",
             data_type=DataType.UINT16, access=AccessMode.READ,
             bit_definitions={0: "flame", 5: "maintenance_required"},
@@ -305,7 +327,7 @@ class TestDecodeBitfield:
 
     def test_no_bits_set(self):
         from remeha_modbus.registers import decode_bitfield
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=276, name="producer_request", description="Erzeuger-Anforderung",
             data_type=DataType.UINT8, access=AccessMode.READ,
             bit_definitions={0: "frost_protection", 1: "frost_protection_pump_only"},
@@ -314,7 +336,7 @@ class TestDecodeBitfield:
 
     def test_undefined_bit_shows_bit_number(self):
         from remeha_modbus.registers import decode_bitfield
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=279, name="appliance_status_1", description="Gerätestatus 1",
             data_type=DataType.UINT16, access=AccessMode.READ,
             bit_definitions={0: "flame"},
@@ -324,8 +346,275 @@ class TestDecodeBitfield:
 
     def test_no_bit_definitions_returns_empty(self):
         from remeha_modbus.registers import decode_bitfield
-        reg = RegisterDefinition(
+        reg = _make_register(
             address=272, name="power_actual", description="Ist-Leistung",
             data_type=DataType.UINT8, access=AccessMode.READ,
         )
         assert decode_bitfield(reg, 42) == ""
+
+
+class TestLocalization:
+    """Test the bilingual register metadata."""
+
+    def test_supported_languages(self):
+        assert SUPPORTED_LANGUAGES == ("en", "de")
+
+    def test_every_register_has_label_and_description_in_all_languages(self):
+        registers = [
+            *DEVICE_INFO_REGISTERS,
+            *ALL_REGISTERS,
+            *BOARD_INFO_REGISTERS_TEMPLATE,
+            *ZONE_REGISTERS_TEMPLATE,
+        ]
+        for reg in registers:
+            for language in SUPPORTED_LANGUAGES:
+                assert reg.label.get(language), f"{reg.name}: missing label ({language})"
+                assert reg.description.get(language), (
+                    f"{reg.name}: missing description ({language})"
+                )
+
+    def test_technical_names_are_stable_identifiers(self):
+        registers = [
+            *DEVICE_INFO_REGISTERS,
+            *ALL_REGISTERS,
+            *BOARD_INFO_REGISTERS_TEMPLATE,
+            *ZONE_REGISTERS_TEMPLATE,
+        ]
+        for reg in registers:
+            assert reg.name.isidentifier()
+            assert reg.name == reg.name.lower()
+
+    def test_localized_text_and_locale_fallbacks(self):
+        text = {"en": "Flow temperature", "de": "Vorlauftemperatur"}
+        assert localized_text(text) == "Flow temperature"
+        assert localized_text(text, "de") == "Vorlauftemperatur"
+        assert localized_text(text, "de-DE") == "Vorlauftemperatur"
+        assert localized_text(text, "de_DE") == "Vorlauftemperatur"
+        assert localized_text(text, "fr") == "Flow temperature"
+
+    def test_label_and_description_helpers(self):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "outside_temperature")
+        assert reg.label_for("en") == "Outside temperature"
+        assert reg.label_for("de") == "Außentemperatur"
+        assert reg.description_for("en") == "Outside temperature measurement"
+        assert reg.description_for("de") == "Außentemperaturmessung"
+
+    def test_missing_translation_is_rejected(self):
+        with pytest.raises(ValueError, match="missing for de"):
+            RegisterDefinition(
+                address=1,
+                name="test_register",
+                label={"en": "Test register"},
+                description={"en": "Test", "de": "Test"},
+                data_type=DataType.UINT16,
+                access=AccessMode.READ,
+            )
+
+    def test_template_instances_carry_both_languages(self):
+        zone = next(r for r in get_zone_registers(2) if r.name == "zone2_zone_mode")
+        assert zone.label_for("en") == "Zone mode"
+        assert zone.label_for("de") == "Kreismodus"
+        assert zone.description_for("en") == "Zone 2: Mode of the zone"
+        assert zone.description_for("de") == "Zone 2: Modus des Kreises"
+
+        board = next(r for r in get_board_registers(3) if r.name == "board3_article_number")
+        assert board.label_for("en") == "Article number"
+        assert board.label_for("de") == "Artikelnummer"
+        assert board.description_for("en") == "Article number (instance 3)"
+        assert board.description_for("de") == "Artikelnummer (Instanz 3)"
+
+
+class TestEnumDefinitions:
+    """Test stable enum technical names and localized enum labels."""
+
+    def test_every_enum_value_has_name_and_all_languages(self):
+        registers = [
+            *DEVICE_INFO_REGISTERS,
+            *ALL_REGISTERS,
+            *BOARD_INFO_REGISTERS_TEMPLATE,
+            *ZONE_REGISTERS_TEMPLATE,
+        ]
+        for reg in registers:
+            names = set()
+            for raw_value, enum_value in (reg.enum_values or {}).items():
+                assert isinstance(enum_value, EnumValueDefinition)
+                assert enum_value.name.isidentifier()
+                assert enum_value.name == enum_value.name.lower()
+                assert enum_value.name not in names, (
+                    f"{reg.name}: duplicate enum name {enum_value.name!r}"
+                )
+                names.add(enum_value.name)
+                for language in SUPPORTED_LANGUAGES:
+                    assert enum_value.label.get(language), (
+                        f"{reg.name}[{raw_value}]: missing enum label ({language})"
+                    )
+
+    def test_enum_technical_names_are_stable(self):
+        reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == "algorithm_type")
+        assert {
+            raw_value: enum_value.name
+            for raw_value, enum_value in reg.enum_values.items()
+        } == {
+            0: "both",
+            1: "power",
+            2: "temperature",
+            3: "none",
+        }
+        service = next(
+            r for r in MAINTENANCE_REGISTERS if r.name == "service_required"
+        )
+        assert service.enum_name_for(0) == "not_required"
+        assert service.enum_name_for(1) == "required"
+
+    def test_enum_label_for(self):
+        reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == "algorithm_type")
+        assert reg.enum_label_for(0) == "both"
+        assert reg.enum_label_for(0, "de") == "beide"
+        assert reg.enum_label_for(0, "de-DE") == "beide"
+        assert reg.enum_label_for(0, "fr") == "both"
+        assert reg.enum_label_for("power", "de") == "Leistung"
+        assert reg.enum_label_for(99, "de") == "unknown(99)"
+
+    def test_enum_name_and_raw_value_lookup(self):
+        reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == "algorithm_type")
+        assert reg.enum_name_for(1) == "power"
+        assert reg.enum_value_for_name("power") == 1
+        assert reg.enum_name_for(99) is None
+        assert reg.enum_value_for_name("unknown") is None
+
+    @pytest.mark.asyncio
+    async def test_read_register_returns_technical_enum_name(self, client):
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == "algorithm_type")
+        mock_response.registers = [1]
+        assert await client.read_register(reg) == "power"
+        assert reg.enum_label_for("power", "de") == "Leistung"
+
+        mock_response.registers = [99]
+        assert await client.read_register(reg) == "unknown(99)"
+
+    @pytest.mark.asyncio
+    async def test_group_reads_return_technical_enum_names(self, client):
+        def zero_response(address, count=1, device_id=1, **_kwargs):
+            response = MagicMock()
+            response.isError.return_value = False
+            response.registers = [0] * count
+            return response
+
+        client._client.read_holding_registers = AsyncMock(side_effect=zero_response)
+
+        assert (await client.read_main_controller())["algorithm_type"] == "both"
+        assert (await client.read_appliance())["force_summer_mode"] == "off"
+        assert (await client.read_maintenance())["service_required"] == "not_required"
+        assert (await client.read_system_discovery())["cascade_active"] == "not_cascaded"
+        zone = await client.read_zone(1)
+        assert zone["zone1_zone_type"] == "not_present"
+        all_data = await client.read_all_sensors()
+        assert all_data["algorithm_type"] == "both"
+        device_info = await client.read_device_info()
+        assert "board_1" in device_info
+
+    @pytest.mark.asyncio
+    async def test_write_enum_by_technical_name(self, client):
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        client._client.write_register = AsyncMock(return_value=mock_response)
+
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "ch_enabled")
+        await client.write_register(reg, "on")
+        client._client.write_register.assert_called_once_with(
+            address=500, value=1, device_id=1,
+        )
+
+    @pytest.mark.asyncio
+    async def test_write_enum_unknown_name_raises(self, client):
+        reg = next(r for r in APPLIANCE_REGISTERS if r.name == "ch_enabled")
+        with pytest.raises(ValueError, match="Unknown enum value"):
+            await client.write_register(reg, "maybe")
+
+
+class TestBitDefinitions:
+    """Test stable bitfield flag names and localized labels."""
+
+    def test_every_bit_has_name_and_all_languages(self):
+        registers = [
+            *DEVICE_INFO_REGISTERS,
+            *ALL_REGISTERS,
+            *BOARD_INFO_REGISTERS_TEMPLATE,
+            *ZONE_REGISTERS_TEMPLATE,
+        ]
+        for reg in registers:
+            names = set()
+            for bit, bit_value in (reg.bit_definitions or {}).items():
+                assert isinstance(bit_value, BitDefinition)
+                assert bit_value.name.isidentifier()
+                assert bit_value.name == bit_value.name.lower()
+                assert bit_value.name not in names, (
+                    f"{reg.name}: duplicate bit name {bit_value.name!r}"
+                )
+                names.add(bit_value.name)
+                for language in SUPPORTED_LANGUAGES:
+                    assert bit_value.label.get(language), (
+                        f"{reg.name}[{bit}]: missing bit label ({language})"
+                    )
+
+    def test_bit_name_and_localized_label(self):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
+        )
+        assert reg.bit_definitions[0].name == "flame"
+        assert reg.bit_definitions[0].label == {"en": "Flame", "de": "Flamme"}
+
+    def test_decode_bitfield_returns_technical_names_by_default(self):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
+        )
+        assert decode_bitfield(reg, 1) == "flame"
+        assert decode_bitfield(reg, 3) == "flame, heat_pump"
+
+    def test_decode_bitfield_localized_labels(self):
+        reg = next(
+            r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
+        )
+        assert decode_bitfield(reg, 1, "en") == "Flame"
+        assert decode_bitfield(reg, 1, "de") == "Flamme"
+        assert decode_bitfield(reg, 1, "de-DE") == "Flamme"
+        assert decode_bitfield(reg, 1, "fr") == "Flame"
+        assert decode_bitfield(reg, 0, "de") == ""
+
+
+class TestPackageLayout:
+    """Test the public package facade after splitting the register catalog."""
+
+    def test_register_package_reexports_its_public_api(self):
+        import remeha_modbus.registers as registers
+
+        for name in registers.__all__:
+            assert hasattr(registers, name), f"missing re-export: {name}"
+
+    def test_register_submodules_are_importable(self):
+        from remeha_modbus.registers import (
+            accessors,
+            appliance,
+            boards,
+            device_info,
+            main_controller,
+            maintenance,
+            models,
+            system_discovery,
+            zones,
+        )
+
+        assert models.RegisterDefinition is RegisterDefinition
+        assert appliance.APPLIANCE_REGISTERS is APPLIANCE_REGISTERS
+        assert main_controller.MAIN_CONTROLLER_REGISTERS is MAIN_CONTROLLER_REGISTERS
+        assert maintenance.MAINTENANCE_REGISTERS is MAINTENANCE_REGISTERS
+        assert device_info.DEVICE_INFO_REGISTERS is DEVICE_INFO_REGISTERS
+        assert system_discovery.SYSTEM_DISCOVERY_REGISTERS is SYSTEM_DISCOVERY_REGISTERS
+        assert boards.BOARD_INFO_REGISTERS_TEMPLATE is BOARD_INFO_REGISTERS_TEMPLATE
+        assert zones.ZONE_REGISTERS_TEMPLATE is ZONE_REGISTERS_TEMPLATE
+        assert accessors.get_board_registers is get_board_registers
+        assert accessors.get_zone_registers is get_zone_registers
