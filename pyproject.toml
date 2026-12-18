@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "remeha_modbus"
-version = "0.3.0"
+version = "0.4.0"
 description = "A Python library for accessing Remeha heating systems via Modbus TCP (GTW-08 gateway)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 authors = [
     { name = "Klaus Aengenvoort" },
 ]
@@ -20,14 +20,13 @@ classifiers = [
     "Framework :: AsyncIO",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Home Automation",
 ]
 dependencies = [
-    "pymodbus>=3.16.3,<4",
+    "modbus-connection[pymodbus]>=4.12.8,<5",
 ]
 
 [project.optional-dependencies]

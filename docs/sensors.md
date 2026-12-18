@@ -1,6 +1,6 @@
 # Sensors and registers of the remeha_modbus library
 
-Status: 2026-12-18 · Library version 0.3.0
+Status: 2026-12-18 · Library version 0.4.0
 
 This overview documents all registers that `remeha_modbus` currently offers through the GTW-08 gateway: measurements, states, counters as well as setpoints and configuration values. The tables are generated from the register definition modules in `remeha_modbus/registers/`. `Name` is the stable technical identifier; `Label` and `Description` are shown in the selected language (`en` or `de`).
 

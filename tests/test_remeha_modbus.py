@@ -53,26 +53,37 @@ def _make_register(**kwargs):
     return RegisterDefinition(**kwargs)
 
 
+class _RegisterList(list):
+    """Register words with a pymodbus-style ``registers`` alias for tests."""
+
+    @property
+    def registers(self):
+        return self
+
+    @registers.setter
+    def registers(self, values):
+        self[:] = values
+
+
 def _make_response(*registers):
-    response = MagicMock()
-    response.isError.return_value = False
-    response.registers = list(registers)
-    return response
+    return _RegisterList(registers)
 
 
 @pytest.fixture
 def client():
     """Create a RemehaModbusClient with mocked transport."""
-    with patch("remeha_modbus.client.AsyncModbusTcpClient") as mock_cls:
-        mock_instance = MagicMock()
-        mock_instance.connected = True
-        mock_instance.connect = AsyncMock(return_value=True)
-        mock_instance.close = MagicMock()
-        mock_cls.return_value = mock_instance
+    with patch("remeha_modbus.client.PymodbusConnection") as mock_cls:
+        mock_connection = mock_cls.return_value
+        mock_unit = MagicMock()
+        mock_unit.connected = True
+        mock_connection.connected = True
+        mock_connection.connect = AsyncMock(return_value=None)
+        mock_connection.close = AsyncMock(return_value=None)
+        mock_connection.for_unit.return_value = mock_unit
         c = RemehaModbusClient(
             host="192.168.1.100", port=502, slave_id=1, read_retry_delay=0
         )
-        c._client = mock_instance
+        c._unit = mock_unit
         yield c
 
 
@@ -201,7 +212,7 @@ class TestClientDecoding:
             data_type=DataType.INT8, access=AccessMode.READ,
         )
         response = _make_response(0x0080)
-        client._client.read_holding_registers = AsyncMock(return_value=response)
+        client._unit.read_holding_registers = AsyncMock(return_value=response)
 
         assert await client.read_register(reg) is None
 
@@ -211,10 +222,9 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_read_temperature(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [4500]  # 45.00 °C
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = _make_register(
             address=400, name="flow_temperature", description="Vorlauftemperatur",
@@ -226,10 +236,9 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_read_negative_temperature(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0xFF9C]  # -100 raw => -1.00 °C
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = _make_register(
             address=384, name="outside_temperature", description="Außentemperatur",
@@ -241,10 +250,9 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_read_invalid_value_returns_none(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x8000]  # INT16 invalid sentinel
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = _make_register(
             address=384, name="outside_temperature", description="Außentemperatur",
@@ -256,10 +264,9 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_read_enum_value(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x0001]  # service_required = "required"
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = next(r for r in MAINTENANCE_REGISTERS if r.name == "service_required")
         result = await client.read_register(reg)
@@ -268,10 +275,9 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_defined_enum_0xff_takes_precedence_over_invalid_sentinel(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [255]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_error_priority"
@@ -282,20 +288,18 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_undefined_enum_0xff_still_returns_none(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [255]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "force_summer_mode")
         assert await client.read_register(reg) is None
 
     @pytest.mark.asyncio
     async def test_read_uint32_counter(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x0000, 0x2710]  # 10000
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = _make_register(
             address=288, name="burner_starts", description="Brennerstarts",
@@ -307,10 +311,9 @@ class TestClientReadRegister:
 
     @pytest.mark.asyncio
     async def test_read_water_pressure(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x0012]  # 18 raw => 1.8 bar
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = _make_register(
             address=409, name="water_pressure", description="Wasserdruck",
@@ -329,7 +332,7 @@ class TestSemanticReadRetries:
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "main_controller_burner_starts"
         )
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             side_effect=[
                 _make_response(0x0001),
                 _make_response(0x0000, 0x2710),
@@ -337,14 +340,14 @@ class TestSemanticReadRetries:
         )
 
         assert await client.read_register(reg) == 10000
-        assert client._client.read_holding_registers.await_count == 2
+        assert client._unit.read_holding_registers.await_count == 2
 
     @pytest.mark.asyncio
     async def test_too_long_response_is_reread(self, client):
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "main_controller_burner_starts"
         )
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             side_effect=[
                 _make_response(0x0001, 0x0002, 0x0003),
                 _make_response(0x0000, 0x2710),
@@ -352,100 +355,100 @@ class TestSemanticReadRetries:
         )
 
         assert await client.read_register(reg) == 10000
-        assert client._client.read_holding_registers.await_count == 2
+        assert client._unit.read_holding_registers.await_count == 2
 
     @pytest.mark.asyncio
     async def test_persistently_wrong_length_raises_connection_error(self, client):
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "main_controller_burner_starts"
         )
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             return_value=_make_response(0x0001)
         )
 
         with pytest.raises(ConnectionError, match="expected 2 register"):
             await client.read_register(reg)
-        assert client._client.read_holding_registers.await_count == 3
+        assert client._unit.read_holding_registers.await_count == 3
 
     @pytest.mark.asyncio
     async def test_invalid_enum_value_is_reread(self, client):
         reg = next(r for r in get_zone_registers(2) if r.name == "zone2_heating_demand")
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             side_effect=[_make_response(82), _make_response(1)]
         )
 
         assert await client.read_register(reg) == "on"
-        assert client._client.read_holding_registers.await_count == 2
+        assert client._unit.read_holding_registers.await_count == 2
 
     @pytest.mark.asyncio
     async def test_persistently_invalid_enum_returns_unknown_after_all_attempts(self, client):
         reg = next(r for r in get_zone_registers(2) if r.name == "zone2_heating_demand")
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             return_value=_make_response(82)
         )
 
         assert await client.read_register(reg) == "unknown(82)"
-        assert client._client.read_holding_registers.await_count == 3
+        assert client._unit.read_holding_registers.await_count == 3
 
     @pytest.mark.asyncio
     async def test_invalid_bitfield_value_is_reread(self, client):
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
         )
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             side_effect=[_make_response(5490), _make_response(33)]
         )
 
         assert await client.read_register(reg) == 33
-        assert client._client.read_holding_registers.await_count == 2
+        assert client._unit.read_holding_registers.await_count == 2
 
     @pytest.mark.asyncio
     async def test_persistently_invalid_bitfield_returns_raw_after_all_attempts(self, client):
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
         )
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             return_value=_make_response(5490)
         )
 
         assert await client.read_register(reg) == 5490
-        assert client._client.read_holding_registers.await_count == 3
+        assert client._unit.read_holding_registers.await_count == 3
 
     @pytest.mark.asyncio
     async def test_valid_value_is_read_once(self, client):
         reg = next(
             r for r in MAIN_CONTROLLER_REGISTERS if r.name == "appliance_status_1"
         )
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             return_value=_make_response(33)
         )
 
         assert await client.read_register(reg) == 33
-        assert client._client.read_holding_registers.await_count == 1
+        assert client._unit.read_holding_registers.await_count == 1
 
     @pytest.mark.asyncio
     async def test_inactive_value_is_not_treated_as_semantic_error(self, client):
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "cooling_enabled")
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             return_value=_make_response(0xFF)
         )
 
         assert await client.read_register(reg) is INACTIVE
-        assert client._client.read_holding_registers.await_count == 1
+        assert client._unit.read_holding_registers.await_count == 1
 
     @pytest.mark.asyncio
     async def test_attempts_can_be_limited(self, client):
         client.read_attempts = 1
         reg = next(r for r in get_zone_registers(2) if r.name == "zone2_heating_demand")
-        client._client.read_holding_registers = AsyncMock(
+        client._unit.read_holding_registers = AsyncMock(
             return_value=_make_response(82)
         )
 
         assert await client.read_register(reg) == "unknown(82)"
-        assert client._client.read_holding_registers.await_count == 1
+        assert client._unit.read_holding_registers.await_count == 1
 
     def test_read_retry_options_are_validated(self):
-        with patch("remeha_modbus.client.AsyncModbusTcpClient"):
+        with patch("remeha_modbus.client.PymodbusConnection"):
             with pytest.raises(ValueError, match="read_attempts"):
                 RemehaModbusClient("host", read_attempts=0)
             with pytest.raises(ValueError, match="read_retry_delay"):
@@ -457,9 +460,8 @@ class TestClientWriteRegister:
 
     @pytest.mark.asyncio
     async def test_write_temperature_setpoint(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.write_register = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.write_register = AsyncMock(return_value=mock_response)
 
         reg = _make_register(
             address=257, name="temperature_setpoint", description="Temperatursollwert",
@@ -469,9 +471,7 @@ class TestClientWriteRegister:
         # Write 55.0 °C => raw value 5500
         await client.write_register(reg, 55.0)
 
-        client._client.write_register.assert_called_once_with(
-            address=257, value=5500, device_id=1,
-        )
+        client._unit.write_register.assert_called_once_with(257, 5500)
 
     @pytest.mark.asyncio
     async def test_write_read_only_raises(self, client):
@@ -485,16 +485,13 @@ class TestClientWriteRegister:
 
     @pytest.mark.asyncio
     async def test_write_enum_value(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.write_register = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.write_register = AsyncMock(return_value=mock_response)
 
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "ch_enabled")
         await client.write_register(reg, 1)
 
-        client._client.write_register.assert_called_once_with(
-            address=500, value=1, device_id=1,
-        )
+        client._unit.write_register.assert_called_once_with(500, 1)
 
 
 class TestDecodeBitfield:
@@ -732,9 +729,8 @@ class TestEnumDefinitions:
 
     @pytest.mark.asyncio
     async def test_read_register_returns_technical_enum_name(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == "algorithm_type")
         mock_response.registers = [1]
@@ -747,12 +743,11 @@ class TestEnumDefinitions:
     @pytest.mark.asyncio
     async def test_group_reads_return_technical_enum_names(self, client):
         def zero_response(address, count=1, device_id=1, **_kwargs):
-            response = MagicMock()
-            response.isError.return_value = False
+            response = _RegisterList()
             response.registers = [0] * count
             return response
 
-        client._client.read_holding_registers = AsyncMock(side_effect=zero_response)
+        client._unit.read_holding_registers = AsyncMock(side_effect=zero_response)
 
         assert (await client.read_main_controller())["algorithm_type"] == "both"
         assert (await client.read_appliance())["force_summer_mode"] == "off"
@@ -767,15 +762,12 @@ class TestEnumDefinitions:
 
     @pytest.mark.asyncio
     async def test_write_enum_by_technical_name(self, client):
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.write_register = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.write_register = AsyncMock(return_value=mock_response)
 
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "ch_enabled")
         await client.write_register(reg, "on")
-        client._client.write_register.assert_called_once_with(
-            address=500, value=1, device_id=1,
-        )
+        client._unit.write_register.assert_called_once_with(500, 1)
 
     @pytest.mark.asyncio
     async def test_write_enum_unknown_name_raises(self, client):
@@ -925,10 +917,9 @@ class TestZoneRoomSetpointScaling:
         assert reg.address == address
         assert reg.gain == 0.1
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [raw_value]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == expected
 
@@ -1015,10 +1006,9 @@ class TestZoneRuntimeRegisters:
             for r in get_zone_registers(zone_number)
             if r.name == f"zone{zone_number}_flow_temperature"
         )
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [raw_value]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         result = await client.read_register(reg)
         if expected is None:
@@ -1064,10 +1054,9 @@ class TestZoneRuntimeRegisters:
             for r in get_zone_registers(zone_number)
             if r.name == f"zone{zone_number}_current_flow_setpoint"
         )
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [raw_value]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == expected
 
@@ -1082,10 +1071,9 @@ class TestZoneRuntimeRegisters:
         reg = next(
             r for r in get_zone_registers(1) if r.name == "zone1_pump_run_hours"
         )
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0xFFFF, 0xFFFF]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) is INACTIVE
 
@@ -1101,10 +1089,9 @@ class TestAppliancePowerScaling:
         assert reg.gain == 1.0
         assert reg.unit == "%"
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [48]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == 48
 
@@ -1124,10 +1111,9 @@ class TestIonisationCurrentScaling:
         assert reg.gain == 0.1
         assert reg.unit == "µA"
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [raw_value]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == expected
 
@@ -1152,10 +1138,9 @@ class TestServiceHourScaling:
         assert reg.gain == 2.0
         assert reg.unit == "h"
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [raw_value]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == expected
 
@@ -1193,10 +1178,9 @@ class TestBackupHeaterCounters:
     )
     async def test_backup_counters_report_inactive_sentinel(self, client, name):
         reg = next(r for r in MAIN_CONTROLLER_REGISTERS if r.name == name)
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0xFFFF, 0xFFFF]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) is INACTIVE
 
@@ -1217,10 +1201,9 @@ class TestMainControllerServiceBurnerStarts:
         assert reg.gain == 1.0
         assert reg.unit == ""
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x0000, 0xB173]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == 45427
 
@@ -1241,10 +1224,9 @@ class TestTotalOperatingHours:
         assert reg.gain == 1.0
         assert reg.unit == "h"
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x0000, 0xB60D]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == 46605
 
@@ -1263,10 +1245,9 @@ class TestServiceBurnerStarts:
         assert reg.gain == 1.0
         assert reg.unit == ""
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0x0000, 0xB173]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == 45427
 
@@ -1283,10 +1264,9 @@ class TestRegisterSpecificInactiveValues:
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == name)
         assert reg.inactive_values == (-1,)
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0xFFFF]  # decodes to -1 for INT16
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) is INACTIVE
 
@@ -1295,10 +1275,9 @@ class TestRegisterSpecificInactiveValues:
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "flow_rate")
         assert reg.inactive_values == (0xFFFF,)
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0xFFFF]
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) is INACTIVE
 
@@ -1307,9 +1286,8 @@ class TestRegisterSpecificInactiveValues:
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "cooling_enabled")
         assert reg.inactive_values == (0xFF,)
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         mock_response.registers = [0xFF]
         assert await client.read_register(reg) is INACTIVE
@@ -1323,9 +1301,8 @@ class TestRegisterSpecificInactiveValues:
         )
         assert reg.inactive_values == (0xFFFFFFFF,)
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         mock_response.registers = [0xFFFF, 0xFFFF]
         assert await client.read_register(reg) is INACTIVE
@@ -1337,10 +1314,9 @@ class TestRegisterSpecificInactiveValues:
         reg = next(r for r in APPLIANCE_REGISTERS if r.name == "outside_temperature")
         assert reg.inactive_values == ()
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
+        mock_response = _RegisterList()
         mock_response.registers = [0xFFFF]  # -1 -> -0.01 °C at gain 0.01
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         assert await client.read_register(reg) == -0.01
 
@@ -1372,9 +1348,8 @@ class TestDeviceNotAvailableValues:
         reg = next(r for r in registers if r.name == name)
         assert reg.device_not_available_values == (0xFFFE,)
 
-        mock_response = MagicMock()
-        mock_response.isError.return_value = False
-        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+        mock_response = _RegisterList()
+        client._unit.read_holding_registers = AsyncMock(return_value=mock_response)
 
         mock_response.registers = [0xFFFE]
         assert await client.read_register(reg) is DEVICE_NOT_AVAILABLE

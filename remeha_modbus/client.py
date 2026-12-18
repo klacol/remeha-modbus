@@ -4,8 +4,13 @@
 import asyncio
 import logging
 
-from pymodbus.client import AsyncModbusTcpClient
-from pymodbus.exceptions import ModbusException
+from modbus_connection import (
+    ModbusConnectionError,
+    ModbusError,
+    ModbusTcpParams,
+    ModbusUnit,
+)
+from modbus_connection.pymodbus import PymodbusConnection
 
 from .registers import (
     ALL_REGISTERS,
@@ -89,20 +94,66 @@ class RemehaModbusClient:
         self.device_id = slave_id
         self.read_attempts = read_attempts
         self.read_retry_delay = read_retry_delay
-        self._client = AsyncModbusTcpClient(host=host, port=port)
+        self._connection = PymodbusConnection(ModbusTcpParams(host=host, port=port))
+        self._unit = self._connection.for_unit(slave_id)
+
+    @classmethod
+    def from_unit(
+        cls,
+        unit: ModbusUnit,
+        *,
+        read_attempts: int = DEFAULT_READ_ATTEMPTS,
+        read_retry_delay: float = DEFAULT_READ_RETRY_DELAY,
+    ) -> "RemehaModbusClient":
+        """Create a client backed by a caller-owned Modbus unit.
+
+        This is intended for integrations that obtain a shared unit from Home
+        Assistant's Modbus integration. The caller owns the connection; this
+        client neither opens nor closes it.
+        """
+        if read_attempts < 1:
+            raise ValueError("read_attempts must be at least 1")
+        if read_retry_delay < 0:
+            raise ValueError("read_retry_delay must not be negative")
+        client = cls.__new__(cls)
+        client.host = None
+        client.port = None
+        client.device_id = None
+        client.read_attempts = read_attempts
+        client.read_retry_delay = read_retry_delay
+        client._connection = None
+        client._unit = unit
+        return client
 
     async def connect(self) -> bool:
-        """Connect to the GTW-08 gateway."""
-        return await self._client.connect()
+        """Connect to the GTW-08 gateway.
+
+        Returns False if an owned connection cannot be opened. For a unit
+        supplied through :meth:`from_unit`, this is a no-op returning True:
+        the first request opens the caller-owned connection on demand.
+        """
+        if self._connection is None:
+            return True
+        try:
+            await self._connection.connect()
+        except ModbusConnectionError as e:
+            logger.debug("Could not connect to %s:%s: %s", self.host, self.port, e)
+            return False
+        return True
 
     async def disconnect(self) -> None:
-        """Disconnect from the GTW-08 gateway."""
-        self._client.close()
+        """Close an owned connection.
+
+        A unit supplied through :meth:`from_unit` remains open because its
+        owner controls the shared connection.
+        """
+        if self._connection is not None:
+            await self._connection.close()
 
     @property
     def connected(self) -> bool:
         """Return True if connected."""
-        return self._client.connected
+        return bool(self._unit.connected)
 
     async def read_register(self, register: RegisterDefinition) -> int | float | str | None:
         """Read a single register definition and return the decoded value.
@@ -116,31 +167,25 @@ class RemehaModbusClient:
         is re-read up to ``read_attempts`` times. A wrong response length is
         raised as ``ConnectionError`` after the last attempt. For semantic
         value errors the last decoded value is returned after the last
-        attempt. Transport errors are not retried here; pymodbus handles its
-        own transport retries.
+        attempt. Transport errors are not retried here; the modbus-connection
+        backend handles its own retries. Backend errors are raised as
+        ``ConnectionError``.
         """
         for attempt in range(1, self.read_attempts + 1):
             try:
-                result = await self._client.read_holding_registers(
-                    address=register.address,
-                    count=register.register_count,
-                    device_id=self.device_id,
+                registers = await self._unit.read_holding_registers(
+                    register.address, register.register_count
                 )
-            except ModbusException as e:
+            except ModbusError as e:
                 raise ConnectionError(
                     f"Modbus read failed at address {register.address}: {e}"
                 ) from e
 
-            if result.isError():
-                raise ConnectionError(
-                    f"Modbus error response for address {register.address}: {result}"
-                )
-
-            if len(result.registers) != register.register_count:
+            if len(registers) != register.register_count:
                 message = (
                     f"Unexpected response length for {register.name} at address "
                     f"{register.address}: expected {register.register_count} "
-                    f"register(s), got {len(result.registers)}"
+                    f"register(s), got {len(registers)}"
                 )
                 if attempt < self.read_attempts:
                     logger.debug(
@@ -153,7 +198,7 @@ class RemehaModbusClient:
                     continue
                 raise ConnectionError(message)
 
-            raw_value = self._decode_registers(result.registers, register)
+            raw_value = self._decode_registers(registers, register)
             value, semantic_valid = self._decode_register_value(register, raw_value)
             if semantic_valid:
                 return value
@@ -250,24 +295,13 @@ class RemehaModbusClient:
 
         try:
             if register.register_count == 1:
-                result = await self._client.write_register(
-                    address=register.address,
-                    value=raw_value,
-                    device_id=self.device_id,
-                )
+                await self._unit.write_register(register.address, raw_value)
             else:
                 # Split into multiple 16-bit registers (big-endian)
                 registers = self._encode_value(raw_value, register.register_count)
-                result = await self._client.write_registers(
-                    address=register.address,
-                    values=registers,
-                    device_id=self.device_id,
-                )
-        except ModbusException as e:
+                await self._unit.write_registers(register.address, registers)
+        except ModbusError as e:
             raise ConnectionError(f"Modbus write failed at address {register.address}: {e}") from e
-
-        if result.isError():
-            raise ConnectionError(f"Modbus write error for address {register.address}: {result}")
 
     async def read_all_sensors(self) -> dict[str, int | float | str | None]:
         """Read all standard sensor registers and return as a dict."""

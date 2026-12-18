@@ -10,7 +10,8 @@ Designed to be used standalone or as the backend for a Home Assistant custom int
 
 ## Features
 
-- Async Modbus TCP client based on [pymodbus](https://github.com/pymodbus-dev/pymodbus)
+- Backend-neutral async Modbus transport based on [modbus-connection](https://home-assistant-libs.github.io/modbus-connection/)
+  with the pymodbus backend by default
 - Full register definitions from the [GTW-08 parameter list](docs/Modbus%20GTW-08%20-%20Liste%20der%20Parameter%207740782-01%2026072019.pdf)
 - Automatic value scaling (gain) and signed integer handling
 - Invalid value detection (returns `None` for disconnected sensors)
@@ -31,6 +32,8 @@ A complete overview of all sensors and registers, including data types, scaling,
 | Zones (1-12) | Per-zone temps, setpoints, programs | 640 - 6783 |
 
 ## Installation
+
+Requires Python 3.12 or newer.
 
 ```bash
 pip install remeha-modbus
@@ -67,6 +70,25 @@ async def main():
 
 asyncio.run(main())
 ```
+
+### Using a shared Modbus unit
+
+An existing `ModbusUnit` can be passed instead of a host and port. This is how
+the Home Assistant integration uses the connection shared by Home Assistant's
+built-in Modbus integration:
+
+```python
+from remeha_modbus import RemehaModbusClient
+
+client = RemehaModbusClient.from_unit(unit, read_retry_delay=0.2)
+data = await client.read_appliance()
+```
+
+The caller owns a borrowed unit. `connect()` is a no-op returning `True` and
+`disconnect()` does not close the shared connection. The first request opens
+the connection on demand. Standalone users can continue to pass `host`, `port`
+and `slave_id`; in that case the client owns and closes its
+`PymodbusConnection`.
 
 ## Localized register metadata
 
@@ -130,7 +152,7 @@ client = RemehaModbusClient(
 )
 ```
 
-If all attempts return a wrong response length, a `ConnectionError` is raised. If all attempts remain semantically invalid, the last decoded value is returned (for example `unknown(82)`). Inactive/invalid sentinel values are not retried. This check cannot detect a plausible but wrong numeric value; transport-level retries are handled by pymodbus.
+If all attempts return a wrong response length, a `ConnectionError` is raised. If all attempts remain semantically invalid, the last decoded value is returned (for example `unknown(82)`). Inactive/invalid sentinel values are not retried. This check cannot detect a plausible but wrong numeric value; transport-level errors and reconnects are handled by `modbus-connection` and its backend.
 
 ## Testing
 

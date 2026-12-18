@@ -3,6 +3,8 @@
 **Status:** 2026-12-18 · **Project version:** 0.2.1 · **Baseline:** `main` @ `ee88dc2`
 
 > **Note:** The register catalog has since been split into the package `remeha_modbus/registers/` (shared models and accessors plus one data module per chapter). The public import path `remeha_modbus.registers` is unchanged. Line references to `registers.py` below describe the state at the time of the original analysis.
+>
+> **Transport update:** Library 0.4.0 replaced the direct `pymodbus` transport with `modbus-connection` (pymodbus backend by default, optional caller-owned `ModbusUnit`). Dependency details below describe the earlier analysis baseline.
 
 ## 1. Summary
 

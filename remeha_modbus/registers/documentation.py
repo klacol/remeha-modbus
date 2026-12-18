@@ -206,7 +206,7 @@ def render_registers_markdown(language: str = "en") -> str:
     lines: list[str] = [
         "# Sensors and registers of the remeha_modbus library",
         "",
-        "Status: 2026-12-18 · Library version 0.3.0",
+        "Status: 2026-12-18 · Library version 0.4.0",
         "",
         "This overview documents all registers that `remeha_modbus` currently offers "
         "through the GTW-08 gateway: measurements, states, counters as well as "
