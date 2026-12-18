@@ -21,12 +21,13 @@ MAINTENANCE_REGISTERS = [
         description=_text("Current or upcoming maintenance notification", "Aktuelle oder bevorstehende Wartungsmeldung"),
         data_type=DataType.ENUM8, access=AccessMode.READ,
         enum_values={
-            # 0 = no notification: observed on the device, but not listed in the parameter list.
+            # Values from the GTW-08 configuration manual 7854678 v01 (2023).
             0: _enum("none", "No notification", "Keine Meldung"),
             1: _enum("a", "A", "A"),
             2: _enum("b", "B", "B"),
             3: _enum("c", "C", "C"),
             4: _enum("custom", "Custom", "Benutzerdefiniert"),
+            5: _enum("d", "D", "D"),
         },
     ),
     RegisterDefinition(
@@ -58,6 +59,7 @@ MAINTENANCE_REGISTERS = [
         label=_text("Current error 1", "Fehlercode 1"),
         description=_text("Error code of instance 1", "Fehlercode Instanz 1"),
         data_type=DataType.UINT16, access=AccessMode.READ,
+        device_not_available_values=(0xFFFE,),
     ),
     RegisterDefinition(
         address=533, name="error_priority_1",

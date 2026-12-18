@@ -4,7 +4,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from remeha_modbus import INACTIVE
+from remeha_modbus import DEVICE_NOT_AVAILABLE, INACTIVE
 from remeha_modbus.client import RemehaModbusClient
 from remeha_modbus.registers import (
     ALL_REGISTERS,
@@ -515,6 +515,10 @@ class TestEnumDefinitions:
         assert reg.enum_label_for(0, "en") == "No notification"
         assert reg.enum_label_for(0, "de") == "Keine Meldung"
         assert reg.enum_value_for_name("none") == 0
+        assert reg.enum_name_for(5) == "d"
+        assert reg.enum_label_for(5, "en") == "D"
+        assert reg.enum_label_for(5, "de") == "D"
+        assert set(reg.enum_values) == {0, 1, 2, 3, 4, 5}
 
     def test_error_priority_1_255_is_no_error(self):
         reg = next(r for r in MAINTENANCE_REGISTERS if r.name == "error_priority_1")
@@ -809,4 +813,46 @@ class TestRegisterSpecificInactiveValues:
                 data_type=DataType.INT16,
                 access=AccessMode.READ,
                 inactive_values=[-1],
+            )
+
+
+class TestDeviceNotAvailableValues:
+    """Regression tests for device-specific error-code states."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("registers", "name"),
+        [
+            (MAIN_CONTROLLER_REGISTERS, "appliance_error"),
+            (MAINTENANCE_REGISTERS, "current_error_1"),
+        ],
+    )
+    async def test_fffe_returns_device_not_available_sentinel(
+        self, client, registers, name
+    ):
+        reg = next(r for r in registers if r.name == name)
+        assert reg.device_not_available_values == (0xFFFE,)
+
+        mock_response = MagicMock()
+        mock_response.isError.return_value = False
+        client._client.read_holding_registers = AsyncMock(return_value=mock_response)
+
+        mock_response.registers = [0xFFFE]
+        assert await client.read_register(reg) is DEVICE_NOT_AVAILABLE
+        assert repr(DEVICE_NOT_AVAILABLE) == "DEVICE_NOT_AVAILABLE"
+
+        # Existing semantics remain unchanged.
+        mock_response.registers = [0xFFFF]
+        assert await client.read_register(reg) is None
+        mock_response.registers = [0x1234]
+        assert await client.read_register(reg) == 0x1234
+
+    def test_device_not_available_values_must_be_a_tuple(self):
+        with pytest.raises(TypeError, match="device_not_available_values"):
+            _make_register(
+                address=1,
+                name="test_register",
+                data_type=DataType.UINT16,
+                access=AccessMode.READ,
+                device_not_available_values=[0xFFFE],
             )

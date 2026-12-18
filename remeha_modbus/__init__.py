@@ -12,10 +12,11 @@ from .registers import (
     decode_bitfield,
     localized_text,
 )
-from .client import INACTIVE, NOT_SUPPORTED, RemehaModbusClient
+from .client import DEVICE_NOT_AVAILABLE, INACTIVE, NOT_SUPPORTED, RemehaModbusClient
 
 __all__ = [
     "DEFAULT_LANGUAGE",
+    "DEVICE_NOT_AVAILABLE",
     "INACTIVE",
     "NOT_SUPPORTED",
     "SUPPORTED_LANGUAGES",

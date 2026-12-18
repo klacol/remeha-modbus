@@ -41,6 +41,15 @@ class _Inactive:
 INACTIVE = _Inactive()
 
 
+class _DeviceNotAvailable:
+    """Sentinel indicating a device-related value is not available."""
+    def __repr__(self):
+        return "DEVICE_NOT_AVAILABLE"
+
+
+DEVICE_NOT_AVAILABLE = _DeviceNotAvailable()
+
+
 class RemehaModbusClient:
     """Client to communicate with a Remeha heating system via Modbus TCP (GTW-08)."""
 
@@ -101,6 +110,10 @@ class RemehaModbusClient:
         # Register-specific inactive values (e.g. -1 for absent heat pump sensors)
         if raw_value in register.inactive_values:
             return INACTIVE
+
+        # Device-specific unavailability (e.g. 0xFFFE in an error-code register)
+        if raw_value in register.device_not_available_values:
+            return DEVICE_NOT_AVAILABLE
 
         # Check for invalid sentinel value
         invalid = INVALID_VALUES.get(register.data_type)

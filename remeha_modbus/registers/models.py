@@ -99,6 +99,8 @@ class RegisterDefinition:
     explanation; both are mappings from language code to text.
     ``inactive_values`` lists additional decoded raw values that mark a reading
     as inactive for this register only, before scaling is applied.
+    ``device_not_available_values`` lists decoded raw values that mark a
+    device-related reading as not available.
     """
     address: int
     name: str
@@ -112,11 +114,17 @@ class RegisterDefinition:
     enum_values: dict[int, EnumValueDefinition] | None = None  # For ENUM8 types
     bit_definitions: dict[int, BitDefinition] | None = None  # For bitfield types
     inactive_values: tuple[int, ...] = ()  # Additional decoded raw inactive values
+    device_not_available_values: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.inactive_values, tuple):
             raise TypeError(
                 f"{self.name}: inactive_values must be a tuple of decoded raw integers"
+            )
+        if not isinstance(self.device_not_available_values, tuple):
+            raise TypeError(
+                f"{self.name}: device_not_available_values must be a tuple of "
+                "decoded raw integers"
             )
         for field_name in ("label", "description"):
             _validate_localized_text(

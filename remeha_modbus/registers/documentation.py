@@ -265,7 +265,8 @@ def render_registers_markdown(language: str = "en") -> str:
         "(65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. "
         "Registers can declare additional inactive decoded raw values in "
         "`RegisterDefinition.inactive_values`; those return the `INACTIVE` "
-        "sentinel.",
+        "sentinel. `RegisterDefinition.device_not_available_values` return the "
+        "`DEVICE_NOT_AVAILABLE` sentinel.",
         "- **ENUM8 registers with an enum table** return the stable technical enum "
         "name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the "
         "localized display label. Unknown raw values return `unknown(<value>)`. "
@@ -299,6 +300,32 @@ def render_registers_markdown(language: str = "en") -> str:
         )
         for reg in inactive_value_registers:
             values = ", ".join(f"`{value}`" for value in reg.inactive_values)
+            lines.append(
+                f"| `{reg.name}` | {_cell(reg.label_for(language))} | {values} |"
+            )
+        lines.append("")
+
+    device_not_available_registers = [
+        reg for reg in ALL_REGISTERS if reg.device_not_available_values
+    ]
+    if device_not_available_registers:
+        lines.extend(
+            [
+                "",
+                "### Register-specific device-not-available values",
+                "",
+                "These decoded raw values mark a reading as device not available "
+                "and return the `DEVICE_NOT_AVAILABLE` sentinel for the listed "
+                "register only:",
+                "",
+                "| Register | Label | Device-not-available decoded raw values |",
+                "|---|---|---|",
+            ]
+        )
+        for reg in device_not_available_registers:
+            values = ", ".join(
+                f"`{value}`" for value in reg.device_not_available_values
+            )
             lines.append(
                 f"| `{reg.name}` | {_cell(reg.label_for(language))} | {values} |"
             )
@@ -416,15 +443,13 @@ def render_registers_markdown(language: str = "en") -> str:
             "",
             "- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the "
             "documented invalid UINT16 sentinel and is returned as `None`; for these "
-            "error-code registers it means “no error code”.",
+            "error-code registers it means “no error code”. Raw value `0xFFFE` "
+            "(“device not available”) returns `DEVICE_NOT_AVAILABLE`; all other "
+            "values are device-specific error codes.",
             "- **`error_priority_1`:** raw value `255` is mapped to `no_error` "
             "(en: “No error”, de: “Kein Fehler”) based on device behaviour observed "
             "during live testing; the GTW-08 parameter list only documents values "
             "0, 3 and 6 for this register.",
-            "- **`service_notification`:** raw value `0` is mapped to `none` "
-            "(en: “No notification”, de: “Keine Meldung”) based on device behaviour "
-            "observed during live testing; the GTW-08 parameter list only documents "
-            "values 1–4 (A, B, C, custom).",
             "- **INT8 (latent):** the decoder handles negative INT8 values "
             "incorrectly (e.g. 0xFF → 255 instead of −1). No register currently "
             "uses this type.",

@@ -36,7 +36,7 @@ python scripts/generate_sensor_docs.py
 
 ### Return values and special values
 
-- **Invalid measurements** are returned as `None` by `read_register()`. For the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` (65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. Registers can declare additional inactive decoded raw values in `RegisterDefinition.inactive_values`; those return the `INACTIVE` sentinel.
+- **Invalid measurements** are returned as `None` by `read_register()`. For the types used in the catalog: `UINT8` = `0xFF` (255), `UINT16` = `0xFFFF` (65535), `UINT32` = `0xFFFFFFFF`, `INT16` = `-32768`, `ENUM8` = `0xFF`. Registers can declare additional inactive decoded raw values in `RegisterDefinition.inactive_values`; those return the `INACTIVE` sentinel. `RegisterDefinition.device_not_available_values` return the `DEVICE_NOT_AVAILABLE` sentinel.
 - **ENUM8 registers with an enum table** return the stable technical enum name, e.g. `0` → `both`; use `enum_label_for(value, language)` for the localized display label. Unknown raw values return `unknown(<value>)`. ENUM8 registers without a table return the integer.
 - **Bitfields** are not automatically split into text; `read_register()` returns the raw value, `decode_bitfield(register, value)` returns the active stable flag names as a comma-separated string. Pass `language=` to get the localized labels. Undefined bits appear as `Bit<n>`; if no bit is set, `decode_bitfield` returns an empty string.
 - **Read errors**: group functions store the `NOT_SUPPORTED` sentinel for each affected register; `read_all_sensors()` instead returns `None` on a `ConnectionError`. A Modbus-reported error (e.g. invalid address) is not distinguished from a communication error.
@@ -51,6 +51,16 @@ These decoded raw values (compared before applying gain) mark a reading as inact
 | `heat_pump_flow_temperature` | Heat pump flow temperature | `-1` |
 | `heat_pump_return_temperature` | Heat pump return temperature | `-1` |
 | `flow_rate` | Flow rate | `65535` |
+
+
+### Register-specific device-not-available values
+
+These decoded raw values mark a reading as device not available and return the `DEVICE_NOT_AVAILABLE` sentinel for the listed register only:
+
+| Register | Label | Device-not-available decoded raw values |
+|---|---|---|
+| `appliance_error` | Appliance error | `65534` |
+| `current_error_1` | Current error 1 | `65534` |
 
 
 ## GTW-08 device information
@@ -434,6 +444,7 @@ Maintenance status, service counters and the first error instance. Part of `read
 | 2 | `b` | B | B |
 | 3 | `c` | C | C |
 | 4 | `custom` | Custom | Benutzerdefiniert |
+| 5 | `d` | D | D |
 
 `appliance_on_error`
 
@@ -512,7 +523,6 @@ The GTW-08 supports up to 12 circuits with an identical register layout. Each zo
 
 These points affect the interpretation of the tabulated values. Details are in [analysis.md](analysis.md).
 
-- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”.
+- **`appliance_error` / `current_error_1`:** raw value `0xFFFF` is the documented invalid UINT16 sentinel and is returned as `None`; for these error-code registers it means “no error code”. Raw value `0xFFFE` (“device not available”) returns `DEVICE_NOT_AVAILABLE`; all other values are device-specific error codes.
 - **`error_priority_1`:** raw value `255` is mapped to `no_error` (en: “No error”, de: “Kein Fehler”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 0, 3 and 6 for this register.
-- **`service_notification`:** raw value `0` is mapped to `none` (en: “No notification”, de: “Keine Meldung”) based on device behaviour observed during live testing; the GTW-08 parameter list only documents values 1–4 (A, B, C, custom).
 - **INT8 (latent):** the decoder handles negative INT8 values incorrectly (e.g. 0xFF → 255 instead of −1). No register currently uses this type.

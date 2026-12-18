@@ -96,6 +96,7 @@ MAIN_CONTROLLER_REGISTERS = [
         label=_text("Appliance error", "Gerätefehler"),
         description=_text("Current appliance error (0xFFFF = no error)", "Aktueller Fehler Gerät (0xFFFF = kein Fehler)"),
         data_type=DataType.UINT16, access=AccessMode.READ,
+        device_not_available_values=(0xFFFE,),
     ),
     RegisterDefinition(
         address=278, name="appliance_error_priority",
